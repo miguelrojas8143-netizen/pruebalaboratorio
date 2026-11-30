@@ -146,7 +146,7 @@ window.App.examenesDetallados.depuracion_creatinina = {
 /**
  * Examen Directo de Heces.
  *
- * Los ids son las claves que escribe `heces-form.js` en el formulario, por eso
+ * Los ids son las claves que escribe `forms/heces-form.js` en el formulario, por eso
  * deben mantenerse alineados con ese módulo. `grupo` genera los subtítulos
  * Macroscópico / Microscópico del reporte.
  * `area` fija la categoría en SQLite; el examen ya existe en `catalogo-base.js`

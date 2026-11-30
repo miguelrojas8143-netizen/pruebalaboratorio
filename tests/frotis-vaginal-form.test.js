@@ -6,7 +6,7 @@ const { test } = require('node:test');
 global.window = global;
 global.document = null;
 
-const FrotisVaginalModule = require('../public/js/frotis-vaginal-form.js');
+const FrotisVaginalModule = require('../public/js/forms/frotis-vaginal-form.js');
 require('../public/js/utils.js');
 
 test('identifica Frotis Vaginal como examen especializado', () => {

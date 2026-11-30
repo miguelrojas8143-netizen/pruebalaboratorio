@@ -22,7 +22,7 @@ global.document = {
     }
 };
 
-const BaciloscopiaBkModule = require('../public/js/baciloscopia-form.js');
+const BaciloscopiaBkModule = require('../public/js/forms/baciloscopia-form.js');
 
 const escalaBkEsperada = {
     'Negativo (-)': [

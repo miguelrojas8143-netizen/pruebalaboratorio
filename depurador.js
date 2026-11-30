@@ -437,7 +437,7 @@ function generateCleanupPlan(orphans, deadCodeAnalysis) {
         'public/js/frotis.js',           // Formulario frotis
         'public/js/antibiograma.js',     // Formulario antibiograma
         'public/js/uroanalisis.js',      // Uroanálisis (vistas)
-        'public/js/uroanalisis-form.js', // Formulario uroanálisis
+        'public/js/forms/uroanalisis-form.js', // Formulario uroanálisis
         'public/js/secrecion-vaginal.js',// Secreción vaginal
         'public/js/quimica-sanguinea.js',// Química sanguínea
         'public/js/hormonas.js',         // Hormonas
