@@ -529,6 +529,12 @@
             return e.id === 'hemocultivo' || e.examen_id === 'hemocultivo' ||
                 e.tipoFormulario === 'hemocultivo';
         });
+        var examenBaciloscopiaBk = examenes.find(function(e) {
+            return window.BaciloscopiaBkModule.esExamenBaciloscopiaBk(e);
+        });
+        var examenCultivoSecreciones = examenes.find(function(e) {
+            return window.FrotisVaginalModule.esExamenFrotisVaginal(e);
+        });
         var examenAntigenosFebriles = examenes.find(esExamenAntigenosFebriles);
         var antigenosFebriles = filasAntigenosFebriles(examenAntigenosFebriles);
         var examenHematologia = examenes.find(function(e) {
@@ -536,10 +542,13 @@
         });
         var examenesNormales = examenes.filter(function(e) {
             return e !== examenesHeces && e !== examenesUro && e !== examenesAb && e !== examenUrocultivo &&
-                e !== examenHemocultivo && e !== examenAntigenosFebriles &&
+                e !== examenHemocultivo && e !== examenBaciloscopiaBk &&
+                e !== examenCultivoSecreciones && e !== examenAntigenosFebriles &&
                 e.tipoFormulario !== 'heces' && e.tipoFormulario !== 'uroanalisis' &&
                 e.tipoFormulario !== 'antibiograma' && e.tipoFormulario !== 'urocultivo' &&
-                e.tipoFormulario !== 'hemocultivo' && e.tipoFormulario !== 'antigenos_febriles';
+                e.tipoFormulario !== 'hemocultivo' && e.tipoFormulario !== 'baciloscopia_bk' &&
+                e.tipoFormulario !== 'cultivo_secreciones' &&
+                e.tipoFormulario !== 'antigenos_febriles';
         });
 
         if (!examenesUro) {
@@ -697,11 +706,21 @@
             ? normalizarDatosHemocultivo(examenHemocultivo)
             : null;
 
+        var baciloscopia = examenBaciloscopiaBk && window.examenTieneResultados(examenBaciloscopiaBk)
+            ? window.BaciloscopiaBkModule.normalizarDatosBk(examenBaciloscopiaBk.resultado)
+            : null;
+
+        var cultivoSecreciones = examenCultivoSecreciones && window.examenTieneResultados(examenCultivoSecreciones)
+            ? window.FrotisVaginalModule.normalizarDatosFrotisVaginal(examenCultivoSecreciones.resultado)
+            : null;
+
         var hayResultados = examenesNormales.length > 0 ||
             (examenesHeces && window.tieneDatosHeces(examenesHeces)) ||
             (examenesUro && window.tieneDatosUroanalisis(examenesUro)) ||
             !!urocultivo ||
             !!hemocultivo ||
+            !!baciloscopia ||
+            !!cultivoSecreciones ||
             (examenesAb && window.tieneDatosAntibiograma(examenesAb)) ||
             antigenosFebriles.length > 0;
 
@@ -718,6 +737,8 @@
             uro: uro,
             urocultivo: urocultivo,
             hemocultivo: hemocultivo,
+            baciloscopia: baciloscopia,
+            cultivoSecreciones: cultivoSecreciones,
             antibiograma: antibiograma,
             antigenosFebriles: antigenosFebriles,
             refAdaptadas: refAdaptadas,
@@ -1131,6 +1152,19 @@
             contenedor.appendChild(hemocultivo);
         }
 
+        if (contenedor && payload.cultivoSecreciones) {
+            var cultivoSecreciones = document.createElement('div');
+            cultivoSecreciones.innerHTML =
+                window.FrotisVaginalModule.renderizarReporteFrotisVaginalEnHTML(payload.cultivoSecreciones);
+            contenedor.appendChild(cultivoSecreciones);
+        }
+
+        if (contenedor && payload.baciloscopia) {
+            var baciloscopia = document.createElement('div');
+            baciloscopia.innerHTML = window.BaciloscopiaBkModule.renderizarReporteBkEnHTML(payload.baciloscopia);
+            contenedor.appendChild(baciloscopia);
+        }
+
         // El antibiograma es un examen individual y comparte la hoja con las demás áreas.
         if (contenedor && payload.antibiograma) {
             var antibiograma = document.createElement('div');
@@ -1286,6 +1320,7 @@
            window.Notifications.error('No hay resultados para mostrar en la vista previa.');
            return;
         }
+        // Construir el PDF con jsPDF
         var doc = construirPDF(payload, logoData);
         if (!doc) {
            if (ventanaImpresion) ventanaImpresion.close();
@@ -1535,6 +1570,10 @@ function escribirFila(resultado) {
 
         if (titulo) escribirTitulo();
         escribirEncabezados();
+
+        // Agrupar las filas en bloques pequeños: una fila nunca se parte entre dos
+        // hojas. Si una fila excede el espacio disponible, comienza completa en la
+        // siguiente página y las siguientes filas cortas pueden seguir llenándola.
         resultados.forEach(escribirFila);
 
         /*
@@ -2222,8 +2261,36 @@ function escribirFila(resultado) {
             escribirAntibiogramaUrocultivo(payload.urocultivo);
         }
 
+        if (payload.baciloscopia) {
+            if (!window.BaciloscopiaBkModule) {
+                throw new Error('No se cargó el módulo de reporte de Baciloscopía BK.');
+            }
+            y = window.BaciloscopiaBkModule.renderizarReporteBkEnPDF(
+                doc,
+                payload.baciloscopia,
+                y,
+                function(datosPagina) {
+                    encabezadoPagina(datosPagina);
+                    return yDespuesEncabezado;
+                }
+            );
+        }
+
         if (payload.hemocultivo) {
             escribirHemocultivo(payload.hemocultivo);
+        }
+
+        if (payload.cultivoSecreciones) {
+            y = window.FrotisVaginalModule.renderizarReporteFrotisVaginalEnPDF(
+                doc,
+                payload.cultivoSecreciones,
+                y,
+                function(datosPagina) {
+                    encabezadoPagina(datosPagina);
+                    return yDespuesEncabezado;
+                },
+                yDespuesEncabezado
+            );
         }
 
         if (payload.antibiograma) {
@@ -2264,8 +2331,9 @@ function escribirFila(resultado) {
 
         var hecesRendered = false;
         if (payload.heces) {
-            var needsNewPageForHeces = payload.secciones.length > 0 || payload.antibiograma || payload.urocultivo;
-            if (needsNewPageForHeces) {
+                // Heces es un examen compacto: solo se cambia de hoja si realmente
+            // no queda espacio suficiente para empezar el bloque completo.
+            if (y + 12 > pageHeight - 30) {
                 doc.addPage();
                 encabezadoPagina({ pageNumber: doc.getNumberOfPages() });
                 y = yDespuesEncabezado;
@@ -2282,8 +2350,9 @@ function escribirFila(resultado) {
             hecesRendered = true;
         }
         if (payload.uro) {
-            var needsNewPageForUro = payload.secciones.length > 0 || payload.antibiograma || payload.urocultivo;
-            if (needsNewPageForUro && !hecesRendered) {
+            // Igual que en heces: orina puede compartir hoja con un examen corto.
+            // El salto se decide por el espacio disponible, no por otros módulos.
+            if (y + 12 > pageHeight - 30 && !hecesRendered) {
                 doc.addPage();
                 encabezadoPagina({ pageNumber: doc.getNumberOfPages() });
                 y = yDespuesEncabezado;

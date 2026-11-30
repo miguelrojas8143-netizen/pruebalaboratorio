@@ -58,6 +58,7 @@ const TIPOS_DATO = {
     uroanalisis: 'numerico',
     heces: 'texto',
     hemocultivo: 'texto',
+    cultivo_secreciones: 'texto',
     antibiograma: 'texto',
     secrecion_vaginal: 'seleccion_unica',
     tipo_sanguineo: 'texto',
@@ -68,6 +69,7 @@ const FORMULARIOS_POR_TIPO = {
     uroanalisis: 'uroanalisis',
     heces: 'heces',
     hemocultivo: 'hemocultivo',
+    cultivo_secreciones: 'cultivo_secreciones',
     antibiograma: 'antibiograma'
 };
 

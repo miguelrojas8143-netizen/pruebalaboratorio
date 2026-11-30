@@ -21,6 +21,7 @@
         return [];
     }
 
+
     function crearDatosUrocultivo(examen, catalogoAntibioticos) {
         var guardado = examen && examen.resultado;
         var datos = {};
@@ -47,6 +48,7 @@
                 };
             })
             : [];
+            
         if (!microorganismos.length) microorganismos.push({ nombre: '' });
         var tieneResultadosCultivo = Array.isArray(datos.resultadosCultivo);
         var resultadosCultivo = tieneResultadosCultivo
@@ -145,7 +147,7 @@
         if (clase) nodo.className = clase;
         return nodo;
     }
-
+// 
     function actualizarDatosUrocultivoDesdeFormulario(draft) {
         var sedimento = document.getElementById('urocultivoSedimento');
         var coloracionGram = document.getElementById('urocultivoColoracionGram');

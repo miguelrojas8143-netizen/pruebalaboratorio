@@ -827,6 +827,52 @@ td.grupo-header-clickable:hover {
     box-shadow: 0 0 0 0.18rem rgba(13, 110, 253, 0.14);
 }
 
+.formulario-flotante-cultivo-secreciones {
+    width: min(950px, calc(100vw - 2rem));
+    max-height: calc(100vh - 1rem);
+    overflow-y: auto;
+}
+
+.formulario-flotante-cultivo-secreciones .card {
+    overflow: hidden;
+    border-radius: 0.75rem;
+}
+
+.formulario-flotante-cultivo-secreciones .form-label {
+    margin-bottom: 0.35rem;
+    font-size: 0.86rem;
+}
+
+.formulario-flotante-cultivo-secreciones .form-control,
+.formulario-flotante-cultivo-secreciones .form-select {
+    border-color: #cbd5e1;
+    border-radius: 0.4rem;
+    font-size: 0.88rem;
+}
+
+.formulario-flotante-cultivo-secreciones .cs-registro {
+    padding: 0.85rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.5rem;
+    background: #f8fafc;
+}
+
+.formulario-flotante-cultivo-secreciones .cs-antibiotico-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0 0.4rem 0.4rem 0;
+    padding: 0.35rem 0.5rem 0.35rem 0.75rem;
+    border: 1px solid #dbe3ec;
+    border-radius: 999px;
+    background: #f8fafc;
+    font-size: 0.82rem;
+}
+
+.formulario-flotante-cultivo-secreciones #cs-antibiotico-buscar + .select2-container {
+    width: 100% !important;
+}
+
 .formulario-flotante-urocultivo .urocultivo-cantidad {
     max-width: 220px;
 }
@@ -1127,6 +1173,38 @@ td.grupo-header-clickable:hover {
     background-color: #f8fafc;
     border-color: #dee2e6;
     font-size: 0.82rem;
+}
+
+.formulario-flotante-bk #bk-grado-resultado {
+    width: 31%;
+    min-width: 230px;
+    max-width: 280px;
+}
+
+.formulario-flotante-bk .bk-acciones-observaciones {
+    justify-content: flex-end;
+}
+
+.formulario-flotante-bk .bk-boton-icono {
+    display: inline-flex;
+    width: 34px;
+    height: 32px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    flex: 0 0 34px;
+}
+
+.formulario-flotante-bk .bk-boton-icono i {
+    font-size: 1rem;
+    line-height: 1;
+}
+
+@media (max-width: 576px) {
+    .formulario-flotante-bk #bk-grado-resultado {
+        width: 100%;
+        max-width: none;
+    }
 }
 .formulario-flotante-hemocultivo .btn-group-sm .btn {
     font-size: 0.78rem;

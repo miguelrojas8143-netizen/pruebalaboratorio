@@ -292,6 +292,11 @@
             refTexto: datos.refTexto,
             resultado: ''
         };
+        if (window.BaciloscopiaBkModule.esExamenBaciloscopiaBk(datos)) {
+            nuevoExamen.tipoFormulario = 'baciloscopia_bk';
+            nuevoExamen.tipo = 'baciloscopia_bk';
+            nuevoExamen.resultado = '{}';
+        }
         if (datos.tipo === 'texto') {
             nuevoExamen.tipo = 'texto';
         }
@@ -358,6 +363,12 @@
         if (datos.id === 'hemocultivo') {
             nuevoExamen.tipoFormulario = 'hemocultivo';
             nuevoExamen.tipo = 'hemocultivo';
+            nuevoExamen.resultado = '{}';
+        }
+        if (window.FrotisVaginalModule.esExamenFrotisVaginal(datos)) {
+            nuevoExamen.nombre = 'Frotis Vaginal';
+            nuevoExamen.tipoFormulario = 'cultivo_secreciones';
+            nuevoExamen.tipo = 'cultivo_secreciones';
             nuevoExamen.resultado = '{}';
         }
         if (datos.id === 'examen_heces' || datos.id === 'feces') {
@@ -495,6 +506,17 @@
             } else if (examen.id === 'urocultivo' || examen.tipoFormulario === 'urocultivo') {
                 var accionUrocultivo = tieneResultados ? 'Editar resultados' : 'Cargar resultados';
                 fila.innerHTML = '<td class="fw-semibold">' + examen.nombre + '</td><td colspan="3"><button type="button" class="' + btnClass + '" onclick="window.abrirFormularioUrocultivo(\'' + examen.id + '\')"><i class="bi bi-pencil-square me-1"></i>' + accionUrocultivo + '</button></td><td class="text-center"><button class="btn btn-sm btn-outline-danger" onclick="window.eliminarExamen(this)" title="Eliminar examen"><i class="bi bi-trash"></i></button></td>';
+            } else if (window.FrotisVaginalModule.esExamenFrotisVaginal(examen)) {
+                examen.nombre = 'Frotis Vaginal';
+                examen.tipoFormulario = 'cultivo_secreciones';
+                examen.tipo = 'cultivo_secreciones';
+                var accionCultivoSecreciones = tieneResultados ? 'Editar resultados' : 'Cargar resultados';
+                fila.innerHTML = '<td class="fw-semibold">' + examen.nombre + '</td><td colspan="3"><button type="button" class="' + btnClass + '" onclick="window.FrotisVaginalModule.abrirFormularioFrotisVaginal(\'' + examen.id + '\')"><i class="bi bi-pencil-square me-1"></i>' + accionCultivoSecreciones + '</button></td><td class="text-center"><button class="btn btn-sm btn-outline-danger" onclick="window.eliminarExamen(this)" title="Eliminar examen"><i class="bi bi-trash"></i></button></td>';
+            } else if (window.BaciloscopiaBkModule.esExamenBaciloscopiaBk(examen)) {
+                examen.tipoFormulario = 'baciloscopia_bk';
+                examen.tipo = 'baciloscopia_bk';
+                var accionBaciloscopiaBk = tieneResultados ? 'Editar resultados' : 'Cargar resultados';
+                fila.innerHTML = '<td class="fw-semibold">' + examen.nombre + '</td><td colspan="3"><button type="button" class="' + btnClass + '" onclick="window.BaciloscopiaBkModule.abrirFormularioBk(\'' + examen.id + '\')"><i class="bi bi-pencil-square me-1"></i>' + accionBaciloscopiaBk + '</button></td><td class="text-center"><button class="btn btn-sm btn-outline-danger" onclick="window.eliminarExamen(this)" title="Eliminar examen"><i class="bi bi-trash"></i></button></td>';
             } else if (esFormularioHemocultivo(examen)) {
                 var accionHemocultivo = tieneResultados ? 'Editar resultados' : 'Cargar resultados';
                 fila.innerHTML = '<td class="fw-semibold">' + examen.nombre + '</td><td colspan="3"><button type="button" class="' + btnClass + '" onclick="window.abrirFormularioHemocultivo(\'' + examen.id + '\')"><i class="bi bi-pencil-square me-1"></i>' + accionHemocultivo + '</button></td><td class="text-center"><button class="btn btn-sm btn-outline-danger" onclick="window.eliminarExamen(this)" title="Eliminar examen"><i class="bi bi-trash"></i></button></td>';

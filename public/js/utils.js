@@ -53,7 +53,26 @@
         var esHemocultivo = examen.id === 'hemocultivo' ||
             examen.examen_id === 'hemocultivo' ||
             examen.tipoFormulario === 'hemocultivo';
-        if (esUrocultivo || esHemocultivo) {
+        var esBaciloscopiaBk = examen.tipoFormulario === 'baciloscopia_bk' ||
+            (window.BaciloscopiaBkModule &&
+                window.BaciloscopiaBkModule.esExamenBaciloscopiaBk(examen));
+        var esCultivoSecreciones = examen.tipoFormulario === 'cultivo_secreciones' ||
+            (window.FrotisVaginalModule &&
+                window.FrotisVaginalModule.esExamenFrotisVaginal(examen));
+        if (esBaciloscopiaBk) {
+            if (typeof resultado === 'string') {
+                var textoBk = resultado.trim();
+                if (!textoBk) return false;
+                try {
+                    resultado = JSON.parse(textoBk);
+                } catch (error) {
+                    return false;
+                }
+            }
+            return !!resultado && typeof resultado === 'object' &&
+                String(resultado.gradoResultado || '').trim() !== '';
+        }
+        if (esUrocultivo || esHemocultivo || esCultivoSecreciones) {
             if (typeof resultado === 'string') {
                 var texto = resultado.trim();
                 if (!texto) return false;
@@ -88,6 +107,18 @@
                 String(resultado.volumenMuestra || '').trim() !== '' ||
                 String(resultado.estadoCultivo || '').trim() !== ''
             );
+            var hayDatosCultivoSecreciones = esCultivoSecreciones && (
+                String(resultado.tipoMuestra || '').trim() !== '' ||
+                String(resultado.coloracionGram || '').trim() !== ''
+            );
+            var tieneCamposCultivoSecreciones = Object.prototype.hasOwnProperty.call(resultado, 'tipoMuestra') ||
+                Object.prototype.hasOwnProperty.call(resultado, 'coloracionGram') ||
+                Object.prototype.hasOwnProperty.call(resultado, 'resultadosCultivo') ||
+                Object.prototype.hasOwnProperty.call(resultado, 'microorganismos');
+            var hayHallazgosPreviosFrotis = esCultivoSecreciones && !tieneCamposCultivoSecreciones &&
+                Object.keys(resultado).some(function(clave) {
+                    return String(resultado[clave] == null ? '' : resultado[clave]).trim() !== '';
+                });
             return String(resultado.sedimentoUrinario || resultado.examenDirecto || '').trim() !== '' ||
                 String(resultado.coloracionGram || '').trim() !== '' ||
                 String(resultado.recuentoColonias || '').trim() !== '' ||
@@ -95,7 +126,8 @@
                 hayResultadoCultivo ||
                 String(resultado.observaciones || '').trim() !== '' ||
                 resultado.antibiogramaOmitido === true ||
-                hayMicroorganismo || hayAntibiotico || hayDatosHemocultivo;
+                hayMicroorganismo || hayAntibiotico || hayDatosHemocultivo ||
+                hayDatosCultivoSecreciones || hayHallazgosPreviosFrotis;
         }
         var esAntigenosFebriles = examen.id === 'antigenos_febriles' ||
             examen.examen_id === 'antigenos_febriles' ||

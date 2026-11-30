@@ -150,7 +150,7 @@ window.App.catalogo.push(
     { id: 'coloracion_gram', nombre: 'Coloración GRAM', area: 'Bacteriología', unidad: 'Cualitativo', tipo: 'texto', valorDefecto: '', refTexto: 'Sin microorganismos observados' },
     { id: 'baciloscopia', nombre: 'Baciloscopía (BK)', area: 'Bacteriología', unidad: 'Cualitativo', tipo: 'texto', valorDefecto: '', refTexto: 'Negativo' },
     { id: 'exudado_faringeo', nombre: 'Exudado Faríngeo', area: 'Bacteriología', unidad: 'Cualitativo', tipo: 'texto', valorDefecto: '', refTexto: 'Negativo' },
-    { id: 'frotis_vaginal', nombre: 'Frotis Vaginal', area: 'Bacteriología', unidad: 'Cualitativo', tipo: 'texto', valorDefecto: '', refTexto: 'Sin hallazgos patológicos' },
+    { id: 'frotis_vaginal', nombre: 'Frotis Vaginal', area: 'Bacteriología', unidad: 'Cualitativo', tipo: 'cultivo_secreciones', tipoFormulario: 'cultivo_secreciones', valorDefecto: '' },
     { id: 'koh', nombre: 'KOH', area: 'Micología', unidad: 'N/A', tipo: 'texto', valorDefecto: 'Según criterio del bioquímico', refTexto: 'Según criterio del bioquímico' },
    // { id: 'antibiograma', nombre: 'Antibiograma', area: 'Bacteriología', unidad: 'Cualitativo', tipo: 'antibiograma', refTexto: 'Sensible / Resistente según el antibiótico' },
     { id: 'trofozoitos_trichomonas', nombre: 'Trofozoitos de Trichomonas vaginalis', area: 'Secreción Vaginal', tipo: 'seleccion_unica', grupo: 'Examen Directo', opciones: ['Presentes', 'No se observaron'] },

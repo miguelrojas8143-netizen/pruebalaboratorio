@@ -68,7 +68,7 @@
     function examenDeFila(fila) {
         var examen = {
             id: fila.id,
-            nombre: fila.nombre,
+            nombre: fila.id === 'frotis_vaginal' ? 'Frotis Vaginal' : fila.nombre,
             area: fila.categoria,
             categoria_id: fila.categoria_id,
             unidad: fila.unidad || '',
@@ -76,6 +76,10 @@
             grupo: fila.grupo || undefined,
             orden: fila.orden
         };
+        if (fila.id === 'frotis_vaginal') {
+            examen.tipo = 'cultivo_secreciones';
+            examen.tipoFormulario = 'cultivo_secreciones';
+        }
         if (fila.ref_min !== null && fila.ref_min !== undefined) examen.refMin = fila.ref_min;
         if (fila.ref_max !== null && fila.ref_max !== undefined) examen.refMax = fila.ref_max;
         if (fila.ref_texto) examen.refTexto = fila.ref_texto;
