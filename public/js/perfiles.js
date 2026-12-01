@@ -6,6 +6,7 @@ window.App.perfiles = window.App.perfiles || {};
 window.App.examenesNormalesCompuestos = [
     'perfil_secrecion_vaginal',
     'hematologia_completa',
+    'bioquimica_preoperatoria',
     'uroanalisis',
     'proteinas_totales_fraccionadas',
     'bilirrubina_total_fraccionada'
@@ -22,17 +23,17 @@ window.App.perfiles.perfil_preoperatorio = {
     nombre: 'Perfil Preoperatorio',
     area: 'Perfiles',
     examenes: [
-        { id: 'hematologia_completa', nombre: 'Hematología Completa', area: 'Hematología', unidad: '', tipo: 'perfil' },
-        { id: 'tiempo_protrombina', nombre: 'Tiempo de Protrombina (TP)', area: 'Coagulación', unidad: 'seg', refMin: 11, refMax: 13.5 },
-        { id: 'tiempo_tromboplastina', nombre: 'Tiempo de Tromboplastina Parcial (TTP)', area: 'Coagulación', unidad: 'seg', refMin: 25, refMax: 35 },
-        { id: 'glicemia_basal', nombre: 'Glicemia Basal', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 70, refMax: 100 },
-        { id: 'vdrl', nombre: 'V.D.R.L.', area: 'Inmunología', unidad: '', tipo: 'texto' },
-        { id: 'uroanalisis', nombre: 'Uroanálisis', area: 'Uroanálisis', unidad: '', tipo: 'uroanalisis' },
-      
-        { id: 'tipo_sanguineo_completo', nombre: 'Grupo Sanguíneo y Factor Rh', area: 'Hematología', unidad: '', tipo: 'tipo_sanguineo_completo' },
-        { id: 'creatinina', nombre: 'Creatinina', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 0.6, refMax: 1.2 },
-        { id: 'urea', nombre: 'Urea', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 15, refMax: 40 },
-        { id: 'hbsag', nombre: 'Antígeno de Superficie Hep. B (HBsAg)', area: 'Inmunología', unidad: '', tipo: 'texto' }
+        { id: 'hematologia_completa', nombre: 'Hematología Completa', area: 'Hematología', unidad: '', tipo: 'perfil', grupo: 'Hemograma completo' },
+        { id: 'uroanalisis', nombre: 'Examen de Orina', area: 'Uroanálisis', unidad: '', tipo: 'uroanalisis', grupo: 'Examen general de orina' },
+        { id: 'tiempo_tromboplastina', nombre: 'Tiempo Parcial de Tromboplastina (T.P.T.)', area: 'Coagulación', unidad: 'seg', refMin: 25, refMax: 35, grupo: 'Coagulación' },
+        { id: 'tipo_sanguineo_completo', nombre: 'Grupo Sanguíneo', area: 'Hematología', unidad: '', tipo: 'tipo_sanguineo_completo', grupo: 'Grupo sanguíneo' },
+        { id: 'tiempo_protrombina', nombre: 'Tiempo de Protrombina (T.P.)', area: 'Coagulación', unidad: 'seg', refMin: 11, refMax: 13.5, grupo: 'Coagulación' },
+        { id: 'creatinina', nombre: 'Creatinina', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 0.6, refMax: 1.2, grupo: 'Bioquímica sanguínea' },
+        { id: 'glicemia_basal', nombre: 'Glicemia', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 70, refMax: 100, grupo: 'Bioquímica sanguínea' },
+        { id: 'urea', nombre: 'Urea', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 15, refMax: 40, grupo: 'Bioquímica sanguínea' },
+        { id: 'hbsag', nombre: 'Antígeno de Superficie', area: 'Inmunología', unidad: '', tipo: 'seleccion_unica', refTexto: 'No reactivo', grupo: 'Serologías' },
+        { id: 'hiv', nombre: 'V.I.H.', area: 'Inmunología', unidad: '', tipo: 'seleccion_unica', opciones: ['No reactivo', 'Reactivo', 'Indeterminado'], refTexto: 'No reactivo', grupo: 'Serologías' },
+        { id: 'vdrl', nombre: 'V.D.R.L.', area: 'Inmunología', unidad: '', tipo: 'texto', refTexto: 'No reactivo', grupo: 'Serologías' }
     ]
 };
 

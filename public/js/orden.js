@@ -65,6 +65,20 @@
         return migrado;
     };
 
+    function migrarExamenesBioquimicaPreoperatoria(examenes) {
+        var catalogo = window.obtenerCatalogo ? window.obtenerCatalogo() : [];
+        var datosCatalogo = catalogo.find(function(examen) {
+            return examen.id === 'bioquimica_preoperatoria';
+        });
+        return window.PerfilPreoperatorio.agruparBioquimicaPreoperatoria(examenes, function() {
+            return datosCatalogo && window.crearExamenDesdeCatalogo
+                ? window.crearExamenDesdeCatalogo(datosCatalogo)
+                : null;
+        });
+    }
+
+    window.migrarExamenesBioquimicaPreoperatoria = migrarExamenesBioquimicaPreoperatoria;
+
     async function initOrden(orden) {
         var ordenActual = String(orden || '').padStart(3, '0');
         try {
@@ -111,6 +125,15 @@
             document.getElementById('pacienteVisitas').textContent = paciente.visitas;
             window.pacienteActivo = paciente;
             window.examenesOrden = paciente.examenes || [];
+            var tienePerfilPreoperatorio = paciente.perfiles.indexOf('perfil_preoperatorio') !== -1;
+            var tieneGrupoPreoperatorioAnterior = window.examenesOrden.some(function(examen) {
+                return window.PerfilPreoperatorio.esAnalitoBioquimicaPreoperatoria(examen.id) &&
+                    (examen.grupoPerfil === 'Bioquímica sanguínea' ||
+                     examen.grupoPerfil === 'Coagulación');
+            });
+            if (tienePerfilPreoperatorio || tieneGrupoPreoperatorioAnterior) {
+                window.examenesOrden = migrarExamenesBioquimicaPreoperatoria(window.examenesOrden);
+            }
             var catalogoActual = window.obtenerCatalogo();
             window.examenesOrden.forEach(function(examen) {
                 var catalogoExamen = catalogoActual.find(function(item) { return item.id === examen.id; });
@@ -437,7 +460,6 @@
     }
 
     var gruposExamenesExpandidos = new Set();
-
     function renderizarTablaExamenes() {
         var tbody = document.getElementById('tablaExamenes');
         tbody.innerHTML = '';
@@ -446,13 +468,8 @@
                 return otro.id === 'factor_rh';
             });
         });
-        var gruposContados = [];
         var totalExamenes = (window.examenesOrden || []).filter(function(examen) {
-            if (tieneTipoSanguineoCompleto && examen.id === 'factor_rh') return false;
-            if (!examen.grupoPerfil) return true;
-            if (gruposContados.indexOf(examen.grupoPerfil) !== -1) return false;
-            gruposContados.push(examen.grupoPerfil);
-            return true;
+            return !(tieneTipoSanguineoCompleto && examen.id === 'factor_rh');
         }).length;
         document.getElementById('totalExamenes').textContent = totalExamenes + ' exámenes';
         if (!window.examenesOrden || window.examenesOrden.length === 0) {
@@ -663,10 +680,28 @@
             $("#selectorExamenes").val(null).trigger("change");
             var perfil = window.App.perfiles[examenId];
             var esSecrecionVaginalIndividual = examenId === 'perfil_secrecion_vaginal';
+            if (examenId === 'perfil_preoperatorio') {
+                window.examenesOrden = migrarExamenesBioquimicaPreoperatoria(window.examenesOrden);
+            }
             var catalogo = window.obtenerCatalogo();
             var catalogoMap = {};
             catalogo.forEach(function(e) { catalogoMap[e.id] = e; });
             var idsExistentes = window.examenesOrden.map(function(e) { return e.id; });
+            function grupoDeSeccionDelPerfil(examen) {
+                var idBuscado = examen.id === 'grupo_sanguineo_abo' || examen.id === 'factor_rh'
+                    ? 'tipo_sanguineo_completo'
+                    : examen.id;
+                var miembro = perfil.examenes.find(function(item) {
+                    var miembroId = item.id === 'grupo_sanguineo'
+                        ? 'tipo_sanguineo_completo'
+                        : item.id;
+                    return miembroId === idBuscado;
+                });
+                if (miembro && !examen.refTexto && miembro.refTexto) {
+                    examen.refTexto = miembro.refTexto;
+                }
+                return miembro && miembro.grupo ? miembro.grupo : perfil.nombre;
+            }
 
             if (examenId === 'hematologia_completa') {
                 if (idsExistentes.indexOf(examenId) !== -1) {
@@ -696,7 +731,8 @@
                     examenesPerfil = examenesPerfil.concat(crearExamenesTipoSanguineo(catalogoMap));
                 } else if (examenPerfil.tipo === 'perfil' && window.App.perfiles[examenPerfilId]) {
                     var perfilHijo = window.App.perfiles[examenPerfilId];
-                    if (examenId === 'perfil_veinte' && examenPerfil.id === 'hematologia_completa') {
+                    if ((examenId === 'perfil_veinte' || examenId === 'perfil_preoperatorio') &&
+                        examenPerfil.id === 'hematologia_completa') {
                         var datosHematologiaPerfil = catalogoMap[examenPerfil.id] || perfilHijo;
                         var hematologiaPerfil = window.crearExamenDesdeCatalogo(datosHematologiaPerfil);
                         hematologiaPerfil.tipo = 'perfil';
@@ -720,12 +756,12 @@
                     examenesPerfil.push(window.crearExamenDesdeCatalogo(merged));
                 }
             });
-            var nuevos = examenesPerfil.filter(function(e) { return !idsExistentes.includes(e.id); });
             if (!esSecrecionVaginalIndividual) {
-                nuevos.forEach(function(examen) {
-                    examen.grupoPerfil = perfil.nombre;
+                examenesPerfil.forEach(function(examen) {
+                    examen.grupoPerfil = grupoDeSeccionDelPerfil(examen);
                 });
             }
+            var nuevos = examenesPerfil.filter(function(e) { return !idsExistentes.includes(e.id); });
             window.examenesOrden = window.examenesOrden.map(function(e) {
                 var actualizado = examenesPerfil.find(function(n) { return n.id === e.id; });
                 if (actualizado) {
@@ -736,10 +772,19 @@
                     e.area = actualizado.area;
                     e.unidad = actualizado.unidad;
                     e.grupo = actualizado.grupo;
+                    e.refTexto = actualizado.refTexto;
                     if (esSecrecionVaginalIndividual) delete e.grupoPerfil;
+                    else if (!e.grupoPerfil || e.grupoPerfil === perfil.nombre) {
+                        e.grupoPerfil = actualizado.grupoPerfil;
+                    }
                 }
                 return e;
             }).concat(nuevos);
+            if (examenId === 'perfil_preoperatorio') {
+                perfil.examenes.forEach(function(examen) {
+                    if (examen.grupo) gruposExamenesExpandidos.add(examen.grupo);
+                });
+            }
             if (window.pacienteActivo && !esSecrecionVaginalIndividual) {
                 if (!window.pacienteActivo.perfiles) window.pacienteActivo.perfiles = [];
                 if (!window.pacienteActivo.perfiles.includes(examenId)) window.pacienteActivo.perfiles.push(examenId);

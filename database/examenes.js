@@ -12,9 +12,12 @@
 const {
     asegurarCatalogoPoblado,
     asegurarCatalogoProteinas,
+    asegurarCatalogoBioquimicaPreoperatoria,
+    asegurarPerfilPreoperatorio,
     asegurarCatalogoBilirrubinas,
     asegurarCatalogoPSA,
     asegurarCatalogoDengue,
+    asegurarCatalogoVIH,
     asegurarCatalogoHelicobacter,
     asegurarParametrosUroanalisis,
     asegurarParametrosHeces,
@@ -820,10 +823,13 @@ function inicializarCatalogoExamenes(db, raizProyecto) {
         `).run();
     });
     actualizarPerfilSanguineo();
+    asegurarCatalogoBioquimicaPreoperatoria(db, raizProyecto);
+    asegurarPerfilPreoperatorio(db, raizProyecto);
     asegurarCatalogoProteinas(db, raizProyecto);
     asegurarCatalogoBilirrubinas(db, raizProyecto);
     asegurarCatalogoPSA(db, raizProyecto);
     asegurarCatalogoDengue(db, raizProyecto);
+    asegurarCatalogoVIH(db, raizProyecto);
     asegurarCatalogoHelicobacter(db, raizProyecto);
     const parametrosUroanalisis = asegurarParametrosUroanalisis(db, raizProyecto);
     if (parametrosUroanalisis > 0) {

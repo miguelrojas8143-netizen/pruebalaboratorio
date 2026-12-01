@@ -208,6 +208,7 @@
     window.App.examenesNormalesCompuestos = [
         'perfil_secrecion_vaginal',
         'hematologia_completa',
+        'bioquimica_preoperatoria',
         'uroanalisis',
         'proteinas_totales_fraccionadas',
         'bilirrubina_total_fraccionada',

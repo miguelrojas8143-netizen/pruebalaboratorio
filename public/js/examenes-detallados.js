@@ -51,6 +51,16 @@ window.App.examenesDetallados.bilirrubina_total_fraccionada = {
         { id: 'bilirrubina_indirecta', nombre: 'Bilirrubina Indirecta', unidad: 'mg/dL', tipo: 'calculado', grupo: 'Bilirrubinas' }
     ]
 };
+window.App.examenesDetallados.bioquimica_preoperatoria = {
+    nombre: 'Bioquímica y Coagulación Preoperatoria',
+    items: [
+        { id: 'glicemia_basal', nombre: 'Glicemia', unidad: 'mg/dL', refMin: 70, refMax: 100, grupo: 'Bioquímica sanguínea' },
+        { id: 'urea', nombre: 'Urea', unidad: 'mg/dL', refMin: 15, refMax: 40, grupo: 'Bioquímica sanguínea' },
+        { id: 'creatinina', nombre: 'Creatinina', unidad: 'mg/dL', refMin: 0.6, refMax: 1.2, grupo: 'Bioquímica sanguínea' },
+        { id: 'tiempo_protrombina', nombre: 'Tiempo de Protrombina (T.P.)', unidad: 'seg', refMin: 11, refMax: 13.5, grupo: 'Coagulación' },
+        { id: 'tiempo_tromboplastina', nombre: 'Tiempo Parcial de Tromboplastina (T.P.T.)', unidad: 'seg', refMin: 25, refMax: 35, grupo: 'Coagulación' }
+    ]
+};
 window.App.examenesDetallados.dengue_igm_igg = {
     nombre: 'Dengue (IgM/IgG)',
     items: [

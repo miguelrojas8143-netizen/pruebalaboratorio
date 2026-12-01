@@ -33,7 +33,8 @@
             var merged = override ? Object.assign({}, datos, override) : datos;
             var nuevoExamen = window.crearExamenDesdeCatalogo(merged);
             var perfilSeleccionado = document.getElementById('modalPerfil').getAttribute('data-perfil-id');
-            nuevoExamen.grupoPerfil = window.App.perfiles[perfilSeleccionado] ? window.App.perfiles[perfilSeleccionado].nombre : 'Exámenes del perfil';
+            nuevoExamen.grupoPerfil = datos.grupo ||
+                (window.App.perfiles[perfilSeleccionado] ? window.App.perfiles[perfilSeleccionado].nombre : 'Exámenes del perfil');
             window.examenesOrden.push(nuevoExamen);
             agregados++;
         });

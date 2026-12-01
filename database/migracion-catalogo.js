@@ -593,6 +593,71 @@ function asegurarCatalogoPoblado(db, raizProyecto) {
     return migrarCatalogoDesdeArchivos(db, raizProyecto, { silencioso: true });
 }
 
+function asegurarPerfilPreoperatorio(db, raizProyecto) {
+    const configuracion = leerConfiguracionDesdeArchivos(raizProyecto);
+    const dataset = normalizarConfiguracion(configuracion);
+    const perfil = dataset.perfiles.find(function(item) { return item.id === 'perfil_preoperatorio'; });
+    if (!perfil) throw new Error('No se encontró la definición de Perfil Preoperatorio.');
+
+    const miembros = dataset.perfilesExamenes
+        .filter(function(item) { return item.perfil_id === perfil.id; })
+        .sort(function(a, b) { return a.orden - b.orden; });
+    const esperado = [
+        'hematologia_completa',
+        'uroanalisis',
+        'tiempo_tromboplastina',
+        'tipo_sanguineo_completo',
+        'tiempo_protrombina',
+        'creatinina',
+        'glicemia_basal',
+        'urea',
+        'hbsag',
+        'hiv',
+        'vdrl'
+    ];
+    if (JSON.stringify(miembros.map(function(item) { return item.examen_id; })) !== JSON.stringify(esperado)) {
+        throw new Error('La definición de Perfil Preoperatorio no contiene los exámenes requeridos.');
+    }
+
+    const sincronizar = db.transaction(function() {
+        db.prepare(`
+            INSERT INTO perfiles (id, nombre, area, orden)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+                nombre = excluded.nombre,
+                area = excluded.area,
+                orden = excluded.orden
+        `).run(perfil.id, perfil.nombre, perfil.area, perfil.orden);
+
+        const existeExamen = db.prepare('SELECT 1 AS existe FROM examenes WHERE id = ?');
+        const actualizarReferenciaVacia = db.prepare(`
+            UPDATE examenes
+            SET ref_texto = ?
+            WHERE id = ? AND TRIM(ref_texto) = ''
+        `);
+        const insertarMiembro = db.prepare(`
+            INSERT INTO perfiles_examenes (perfil_id, examen_id, orden, grupo)
+            VALUES (?, ?, ?, ?)
+        `);
+        db.prepare('DELETE FROM perfiles_examenes WHERE perfil_id = ?').run(perfil.id);
+        miembros.forEach(function(miembro) {
+            if (!existeExamen.get(miembro.examen_id)) {
+                throw new Error('No existe el examen requerido por Perfil Preoperatorio: ' + miembro.examen_id);
+            }
+            insertarMiembro.run(miembro.perfil_id, miembro.examen_id, miembro.orden, miembro.grupo);
+        });
+        [
+            ['hbsag', 'No reactivo'],
+            ['hiv', 'No reactivo'],
+            ['vdrl', 'No reactivo']
+        ].forEach(function(referencia) {
+            actualizarReferenciaVacia.run(referencia[1], referencia[0]);
+        });
+    });
+    sincronizar();
+    return miembros.length;
+}
+
 function asegurarCatalogoCompuesto(db, raizProyecto, opciones) {
     const configuracion = leerConfiguracionDesdeArchivos(raizProyecto);
     const dataset = normalizarConfiguracion(configuracion);
@@ -678,6 +743,15 @@ function asegurarCatalogoProteinas(db, raizProyecto) {
         examenCompuestoId: 'proteinas_totales_fraccionadas',
         cantidadParametros: 4,
         nombre: 'proteínas'
+    });
+}
+
+function asegurarCatalogoBioquimicaPreoperatoria(db, raizProyecto) {
+    asegurarCatalogoCompuesto(db, raizProyecto, {
+        idsExamenes: ['bioquimica_preoperatoria'],
+        examenCompuestoId: 'bioquimica_preoperatoria',
+        cantidadParametros: 5,
+        nombre: 'bioquímica y coagulación preoperatoria'
     });
 }
 
@@ -785,6 +859,55 @@ function asegurarCatalogoDengue(db, raizProyecto) {
             }).forEach(function(opcion) {
                 guardarOpcion.run(fila.id, opcion.orden, opcion.valor);
             });
+        });
+    });
+    sincronizar();
+}
+
+function asegurarCatalogoVIH(db, raizProyecto) {
+    const dataset = normalizarConfiguracion(leerConfiguracionDesdeArchivos(raizProyecto));
+    const examen = dataset.examenes.find(function(item) { return item.id === 'hiv'; });
+    if (!examen || examen.tipo !== 'seleccion_unica' || examen.unidad) {
+        throw new Error('V.I.H. debe ser un examen de selección sin unidad.');
+    }
+    const opciones = dataset.opcionesExamen
+        .filter(function(item) { return item.examen_id === 'hiv'; })
+        .sort(function(a, b) { return a.orden - b.orden; });
+    if (opciones.length !== 3 || opciones.some(function(item, indice) {
+        return item.valor !== ['No reactivo', 'Reactivo', 'Indeterminado'][indice];
+    })) {
+        throw new Error('V.I.H. debe ofrecer No reactivo, Reactivo e Indeterminado.');
+    }
+
+    const sincronizar = db.transaction(function() {
+        const buscarExamen = db.prepare('SELECT origen FROM examenes WHERE id = ?');
+        const guardarExamen = db.prepare(`
+            UPDATE examenes
+            SET nombre = ?, unidad = ?, tipo = ?, tipo_formulario = ?,
+                ref_min = ?, ref_max = ?, ref_texto = ?
+            WHERE id = ? AND origen <> 'usuario'
+        `);
+        const borrarOpciones = db.prepare('DELETE FROM opciones_examen WHERE examen_id = ?');
+        const guardarOpcion = db.prepare(`
+            INSERT INTO opciones_examen (examen_id, orden, valor)
+            VALUES (?, ?, ?)
+        `);
+
+        const existente = buscarExamen.get('hiv');
+        if (!existente || existente.origen === 'usuario') return;
+        guardarExamen.run(
+            examen.nombre,
+            examen.unidad,
+            examen.tipo,
+            'seleccion_unica',
+            examen.ref_min,
+            examen.ref_max,
+            'No reactivo',
+            'hiv'
+        );
+        borrarOpciones.run('hiv');
+        opciones.forEach(function(opcion) {
+            guardarOpcion.run(opcion.examen_id, opcion.orden, opcion.valor);
         });
     });
     sincronizar();
@@ -1039,9 +1162,12 @@ module.exports = {
     migrarCatalogoDesdeArchivos,
     asegurarCatalogoPoblado,
     asegurarCatalogoProteinas,
+    asegurarCatalogoBioquimicaPreoperatoria,
+    asegurarPerfilPreoperatorio,
     asegurarCatalogoBilirrubinas,
     asegurarCatalogoPSA,
     asegurarCatalogoDengue,
+    asegurarCatalogoVIH,
     asegurarCatalogoHelicobacter,
     asegurarParametrosUroanalisis,
     asegurarParametrosHeces,
