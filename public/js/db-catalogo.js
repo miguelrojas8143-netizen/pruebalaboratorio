@@ -210,6 +210,7 @@
         'hematologia_completa',
         'bioquimica_preoperatoria',
         'uroanalisis',
+        'proteinas_totales_albumina',
         'proteinas_totales_fraccionadas',
         'bilirrubina_total_fraccionada',
         'psa_total_fraccionada',

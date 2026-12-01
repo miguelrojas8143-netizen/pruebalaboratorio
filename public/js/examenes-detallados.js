@@ -40,7 +40,16 @@ window.App.examenesDetallados.proteinas_totales_fraccionadas = {
         { id: 'proteinas_totales', nombre: 'Proteínas Totales', unidad: 'g/dL', refMin: 6.5, refMax: 8.5, grupo: 'Proteínas' },
         { id: 'albumina', nombre: 'Albúmina', unidad: 'g/dL', refMin: 3.5, refMax: 5.5, grupo: 'Proteínas' },
         { id: 'globulinas', nombre: 'Globulinas', unidad: 'g/dL', tipo: 'calculado', grupo: 'Proteínas' },
-        { id: 'relacion_ag', nombre: 'Relación A/G', unidad: '', tipo: 'calculado_texto', grupo: 'Proteínas' }
+        { id: 'relacion_ag', nombre: 'Relación Albúmina/Globulina (A/G)', unidad: '', tipo: 'calculado_texto', grupo: 'Proteínas' }
+    ]
+};
+window.App.examenesDetallados.proteinas_totales_albumina = {
+    nombre: 'Proteínas Totales y Albúmina',
+    items: [
+        { id: 'proteinas_totales', nombre: 'Proteínas Totales', unidad: 'g/dL', refMin: 6.5, refMax: 8.5, grupo: 'Proteínas' },
+        { id: 'albumina', nombre: 'Albúmina', unidad: 'g/dL', refMin: 3.5, refMax: 5.5, grupo: 'Proteínas' },
+        { id: 'globulinas', nombre: 'Globulinas', unidad: 'g/dL', tipo: 'calculado', grupo: 'Proteínas' },
+        { id: 'relacion_ag', nombre: 'Relación Albúmina/Globulina (A/G)', unidad: '', tipo: 'calculado_texto', grupo: 'Proteínas' }
     ]
 };
 window.App.examenesDetallados.bilirrubina_total_fraccionada = {

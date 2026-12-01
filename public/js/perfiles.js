@@ -8,6 +8,7 @@ window.App.examenesNormalesCompuestos = [
     'hematologia_completa',
     'bioquimica_preoperatoria',
     'uroanalisis',
+    'proteinas_totales_albumina',
     'proteinas_totales_fraccionadas',
     'bilirrubina_total_fraccionada'
 ];
@@ -43,15 +44,14 @@ window.App.perfiles.perfil_hepatico = {
     area: 'Perfiles',
     examenes: [
         { id: 'ggt', nombre: 'G.G.T.', area: 'Química Sanguínea', unidad: 'U/L', refMin: 0, refMax: 50 },
-        { id: 'proteinas_totales', nombre: 'Proteína Total', area: 'Química Sanguínea', unidad: 'g/dL', refMin: 6.5, refMax: 8.5 },
-        { id: 'albumina', nombre: 'Albúmina', area: 'Química Sanguínea', unidad: 'g/dL', refMin: 3.5, refMax: 5.5 },
+        { id: 'proteinas_totales_albumina', nombre: 'Proteínas Totales y Albúmina', area: 'Química Sanguínea', unidad: '', tipo: 'perfil' },
         { id: 'bilirrubina_total_fraccionada', nombre: 'Bilirrubina Total y Fraccionada', area: 'Química Sanguínea', unidad: '', tipo: 'perfil' },
         { id: 'fosfatasa_alcalina', nombre: 'Fosfatasa Alcalina', area: 'Química Sanguínea', unidad: 'U/L', refMin: 30, refMax: 120 },
         { id: 'tgo', nombre: 'Transaminasas TGO', area: 'Química Sanguínea', unidad: 'U/L', refMin: 5, refMax: 40 },
-        { id: 'tgp', nombre: 'Transaminasas TGP', area: 'Química Sanguínea', unidad: 'U/L', refMin: 7, refMax: 56 },
         { id: 'hematologia_completa', nombre: 'Hematología Completa', area: 'Hematología', unidad: '', tipo: 'perfil' },
-        { id: 'tiempo_protrombina', nombre: 'Tiempo de Protrombina', area: 'Coagulación', unidad: 'seg', refMin: 11, refMax: 13.5 },
-        { id: 'colesterol_total', nombre: 'Colesterol', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 0, refMax: 200 },
+        { id: 'tgp', nombre: 'Transaminasas TGP', area: 'Química Sanguínea', unidad: 'U/L', refMin: 7, refMax: 56 },
+        { id: 'tiempo_protrombina', nombre: 'Tiempo de Protrombina (T.P.)', area: 'Coagulación', unidad: 'seg', refMin: 11, refMax: 13.5 },
+        { id: 'trigliceridos', nombre: 'Triglicéridos', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 0, refMax: 160 },
         { id: 'ldh', nombre: 'Deshidrogenasa Láctica', area: 'Química Sanguínea', unidad: 'U/L', refMin: 200, refMax: 480 }
     ]
 };
@@ -143,7 +143,7 @@ window.App.perfiles.hematologia_completa = {
         { id: 'linfocitos_por', nombre: 'Linfocitos %', area: 'Hematología', unidad: '%', refMin: 0, refMax: 0, tipo: 'texto', grupo: 'Porcentuales' },
         { id: 'eosinofilos_por', nombre: 'Eosinófilos %', area: 'Hematología', unidad: '%', refMin: 0, refMax: 0, tipo: 'texto', grupo: 'Porcentuales' },
         { id: 'monocitos_por', nombre: 'Monocitos %', area: 'Hematología', unidad: '%', refMin: 0, refMax: 0, tipo: 'texto', grupo: 'Porcentuales' },
-        { id: 'basofilos_por', nombre: 'Basofilos %', area: 'Hematología', unidad: '%', refMin: 0, refMax: 0, tipo: 'texto', grupo: 'Porcentuales' },
+        { id: 'basofilos_por', nombre: 'Basófilos %', area: 'Hematología', unidad: '%', refMin: 0, refMax: 0, tipo: 'texto', grupo: 'Porcentuales' },
         { id: 'globulos_rojos', nombre: 'Glóbulos Rojos', area: 'Hematología', unidad: 'x10⁶/µL', refMin: 4.5, refMax: 5.5, grupo: 'Hemograma' },
         { id: 'hemoglobina', nombre: 'Hemoglobina', area: 'Hematología', unidad: 'g/dL', refMin: 12.0, refMax: 18.0, refTexto: 'F: 12.0-16.0; M: 13.0-18.0', grupo: 'Hemograma' },
         { id: 'hematocrito', nombre: 'Hematocrito', area: 'Hematología', unidad: '%', refMin: 38.0, refMax: 54.0, grupo: 'Hemograma' },

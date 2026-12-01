@@ -658,6 +658,68 @@ function asegurarPerfilPreoperatorio(db, raizProyecto) {
     return miembros.length;
 }
 
+function asegurarPerfilHepatico(db, raizProyecto) {
+    const configuracion = leerConfiguracionDesdeArchivos(raizProyecto);
+    const dataset = normalizarConfiguracion(configuracion);
+    const perfil = dataset.perfiles.find(function(item) { return item.id === 'perfil_hepatico'; });
+    if (!perfil) throw new Error('No se encontró la definición de Perfil Hepático.');
+
+    const miembros = dataset.perfilesExamenes
+        .filter(function(item) { return item.perfil_id === perfil.id; })
+        .sort(function(a, b) { return a.orden - b.orden; });
+    const esperado = [
+        'ggt',
+        'proteinas_totales_albumina',
+        'bilirrubina_total_fraccionada',
+        'fosfatasa_alcalina',
+        'tgo',
+        'hematologia_completa',
+        'tgp',
+        'tiempo_protrombina',
+        'trigliceridos',
+        'ldh'
+    ];
+    if (JSON.stringify(miembros.map(function(item) { return item.examen_id; })) !== JSON.stringify(esperado)) {
+        throw new Error('La definición de Perfil Hepático no contiene los exámenes requeridos.');
+    }
+
+    const sincronizar = db.transaction(function() {
+        db.prepare(`
+            INSERT INTO perfiles (id, nombre, area, orden)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+                nombre = excluded.nombre,
+                area = excluded.area,
+                orden = excluded.orden
+        `).run(perfil.id, perfil.nombre, perfil.area, perfil.orden);
+
+        const existeExamen = db.prepare('SELECT 1 AS existe FROM examenes WHERE id = ?');
+        const actualizarNombreExamen = db.prepare(`
+            UPDATE examenes
+            SET nombre = ?
+            WHERE id = ? AND origen <> 'usuario'
+        `);
+        const insertarMiembro = db.prepare(`
+            INSERT INTO perfiles_examenes (perfil_id, examen_id, orden, grupo)
+            VALUES (?, ?, ?, ?)
+        `);
+        db.prepare('DELETE FROM perfiles_examenes WHERE perfil_id = ?').run(perfil.id);
+        miembros.forEach(function(miembro) {
+            if (!existeExamen.get(miembro.examen_id)) {
+                throw new Error('No existe el examen requerido por Perfil Hepático: ' + miembro.examen_id);
+            }
+            const examen = dataset.examenes.find(function(item) { return item.id === miembro.examen_id; });
+            if (!examen) {
+                throw new Error('No se encontró la definición de catálogo para el examen: ' + miembro.examen_id);
+            }
+            actualizarNombreExamen.run(examen.nombre, miembro.examen_id);
+            insertarMiembro.run(miembro.perfil_id, miembro.examen_id, miembro.orden, miembro.grupo);
+        });
+    });
+    sincronizar();
+    return miembros.length;
+}
+
 function asegurarCatalogoCompuesto(db, raizProyecto, opciones) {
     const configuracion = leerConfiguracionDesdeArchivos(raizProyecto);
     const dataset = normalizarConfiguracion(configuracion);
@@ -743,6 +805,12 @@ function asegurarCatalogoProteinas(db, raizProyecto) {
         examenCompuestoId: 'proteinas_totales_fraccionadas',
         cantidadParametros: 4,
         nombre: 'proteínas'
+    });
+    asegurarCatalogoCompuesto(db, raizProyecto, {
+        idsExamenes: ['proteinas_totales_albumina'],
+        examenCompuestoId: 'proteinas_totales_albumina',
+        cantidadParametros: 4,
+        nombre: 'proteínas totales y albúmina'
     });
 }
 
@@ -1153,6 +1221,10 @@ function asegurarParametrosHecesSeriado(db, raizProyecto) {
     return asegurarParametrosExamen(db, raizProyecto, 'examen_heces_seriado', 'el examen de heces seriado');
 }
 
+function asegurarParametrosHematologia(db, raizProyecto) {
+    return asegurarParametrosExamen(db, raizProyecto, 'hematologia_completa', 'Hematología Completa');
+}
+
 module.exports = {
     ARCHIVOS_FUENTE,
     ORDENES_RENDER,
@@ -1169,6 +1241,8 @@ module.exports = {
     asegurarCatalogoDengue,
     asegurarCatalogoVIH,
     asegurarCatalogoHelicobacter,
+    asegurarPerfilHepatico,
+    asegurarParametrosHematologia,
     asegurarParametrosUroanalisis,
     asegurarParametrosHeces,
     asegurarParametrosHecesSeriado,

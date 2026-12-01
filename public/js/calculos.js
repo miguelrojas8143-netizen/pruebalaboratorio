@@ -54,48 +54,64 @@
     }
 // Función para obtener el valor de un examen
  // Si el examen no tiene un resultado directo, busca en el perfil correspondiente
+    function datosCompuestosDe(resultado) {
+        if (resultado && typeof resultado === 'object' && !Array.isArray(resultado)) {
+            return resultado;
+        }
+        if (typeof resultado !== 'string' || resultado.trim().charAt(0) !== '{') return null;
+        try {
+            var datos = JSON.parse(resultado);
+            return datos && typeof datos === 'object' && !Array.isArray(datos) ? datos : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
     function obtenerValor(examenesOrden, examenId) {
         var examen = examenesOrden.find(function(e) { return e.id === examenId; });
         var resultado = examen && examen.resultado;
-        if (!resultado) {
+        var datosCompuestos = datosCompuestosDe(resultado);
+        if (datosCompuestos) {
+            resultado = datosCompuestos[examenId];
+        } else if (resultado === undefined || resultado === null || resultado === '') {
             var perfil = examenesOrden.find(function(e) {
-                return e.tipo === 'perfil' && e.resultado;
+                return e.tipo === 'perfil' && datosCompuestosDe(e.resultado) &&
+                    datosCompuestosDe(e.resultado)[examenId] !== undefined;
             });
-            if (perfil) {
-                try {
-                    var datosPerfil = JSON.parse(perfil.resultado);
-                    resultado = datosPerfil[examenId];
-                } catch (e) {
-                    resultado = '';
-                }
-            }
+            if (perfil) resultado = datosCompuestosDe(perfil.resultado)[examenId];
         }
         if (resultado === undefined || resultado === null || resultado === '') return NaN;
         var valor = parseFloat(String(resultado).replace(',', '.'));
         return isNaN(valor) ? NaN : valor;
     }
 //  Función para guardar el valor calculado de un examen
-    function guardarValor(examenesOrden, examenId, valorFormateado) {
+    function guardarValor(examenesOrden, examenId, valorFormateado, entradas) {
         var examen = examenesOrden.find(function(e) { return e.id === examenId; });
         if (examen) {
-            examen.resultado = valorFormateado;
+            var datosCompuestos = datosCompuestosDe(examen.resultado);
+            if (examen.tipo === 'perfil' || datosCompuestos) {
+                datosCompuestos = datosCompuestos || {};
+                datosCompuestos[examenId] = valorFormateado;
+                examen.resultado = JSON.stringify(datosCompuestos);
+            } else {
+                examen.resultado = valorFormateado;
+            }
             examen.esCalculado = true;
             return true;
         }
 
         var perfil = examenesOrden.find(function(e) {
-            return e.tipo === 'perfil' && e.resultado;
+            var datos = datosCompuestosDe(e.resultado);
+            return e.tipo === 'perfil' && datos && (entradas || []).some(function(entradaId) {
+                return datos[entradaId] !== undefined;
+            });
         });
         if (!perfil) return false;
-        try {
-            var datosPerfil = JSON.parse(perfil.resultado);
-            datosPerfil[examenId] = valorFormateado;
-            perfil.resultado = JSON.stringify(datosPerfil);
-            perfil.esCalculado = true;
-            return true;
-        } catch (e) {
-            return false;
-        }
+        var valoresPerfil = datosCompuestosDe(perfil.resultado);
+        valoresPerfil[examenId] = valorFormateado;
+        perfil.resultado = JSON.stringify(valoresPerfil);
+        perfil.esCalculado = true;
+        return true;
     }
  // Función para ejecutar los cálculos automáticos de todos los grupos definidos
    // Compara los resultados calculados con los valores actuales y actualiza si hay cambios
@@ -113,7 +129,7 @@
                     var nuevoValor = resultados[salidaId];
                     var valorFormateado = typeof nuevoValor === 'number' ? nuevoValor.toFixed(2) : nuevoValor;
                     if (String(resultadoActual || '') !== String(valorFormateado)) {
-                        if (guardarValor(examenesOrden, salidaId, valorFormateado)) {
+                        if (guardarValor(examenesOrden, salidaId, valorFormateado, grupo.entradas)) {
                             cambios[salidaId] = valorFormateado;
                         }
                     }
@@ -132,14 +148,16 @@
    // Función para obtener el valor guardado de un examen, ya sea directamente o desde un perfil
     function obtenerValorGuardado(examenesOrden, examenId) {
         var examen = examenesOrden.find(function(e) { return e.id === examenId; });
-        if (examen) return examen.resultado;
-        var perfil = examenesOrden.find(function(e) { return e.tipo === 'perfil' && e.resultado; });
-        if (!perfil) return '';
-        try {
-            return JSON.parse(perfil.resultado)[examenId] || '';
-        } catch (e) {
-            return '';
+        if (examen) {
+            var valores = datosCompuestosDe(examen.resultado);
+            return valores ? valores[examenId] || '' : examen.resultado;
         }
+        var perfil = examenesOrden.find(function(e) {
+            return e.tipo === 'perfil' && datosCompuestosDe(e.resultado) &&
+                datosCompuestosDe(e.resultado)[examenId] !== undefined;
+        });
+        if (!perfil) return '';
+        return datosCompuestosDe(perfil.resultado)[examenId] || '';
     }
 
 })();

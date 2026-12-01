@@ -91,7 +91,9 @@
             referencias: !esDengue
         }).then(function() {
             if (esHematologia) agregarCampoObservaciones(body, valoresGuardados.__observaciones);
-            if (examenId === 'proteinas_totales_fraccionadas') actualizarProteinasFraccionadas(body);
+            if (examenId === 'proteinas_totales_fraccionadas' || examenId === 'proteinas_totales_albumina') {
+                actualizarProteinasFraccionadas(body);
+            }
             if (examenId === 'bilirrubina_total_fraccionada') actualizarBilirrubinaFraccionada(body);
             if (examenId === 'psa_total_fraccionada') actualizarPSAFraccionada(body);
             inicializarCalculosEnVivoModal(body);
@@ -445,7 +447,8 @@
                 event.target.classList.remove('is-invalid');
             }
 
-            if (examenId === 'proteinas_totales_fraccionadas' && !esObservacion) {
+            if ((examenId === 'proteinas_totales_fraccionadas' ||
+                examenId === 'proteinas_totales_albumina') && !esObservacion) {
                 actualizarProteinasFraccionadas(body);
             }
             if (examenId === 'bilirrubina_total_fraccionada' && !esObservacion) {
@@ -548,7 +551,8 @@
             }
         }
 
-        if (examenId === 'proteinas_totales_fraccionadas') {
+        if (examenId === 'proteinas_totales_fraccionadas' ||
+            examenId === 'proteinas_totales_albumina') {
             actualizarProteinasFraccionadas(body);
         }
         if (examenId === 'bilirrubina_total_fraccionada') {
