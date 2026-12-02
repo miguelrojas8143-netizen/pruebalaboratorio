@@ -63,15 +63,17 @@
         var body = document.getElementById('modalItemsExamenBody');
         if (!modalEl || !body) return Promise.resolve();
 
-        modalEl.classList.remove('modal-editor-individual', 'modal-editor-dengue');
+        modalEl.classList.remove('modal-editor-individual', 'modal-editor-dengue', 'modal-editor-toxoplasmosis');
         modalEl.classList.remove('modal-editor-cualitativo');
         if (examenId === 'dengue_igm_igg') modalEl.classList.add('modal-editor-dengue');
+        if (examenId === 'toxoplasmosis_igm_igg') modalEl.classList.add('modal-editor-toxoplasmosis');
         document.getElementById('modalItemsExamenTitulo').textContent = detalle.nombre;
         modalEl.setAttribute('data-examen-id', examenId);
         modalEl.setAttribute('data-editor-mode', 'detallado');
 
         var esHematologia = examenId === 'hematologia_completa';
         var esDengue = examenId === 'dengue_igm_igg';
+        var esToxoplasmosis = examenId === 'toxoplasmosis_igm_igg';
         var soloResultados = esHematologia || detalle.items.every(function(item) {
             return item.tipo !== 'seleccion_unica' && item.tipo !== 'multiselect_cantidad';
         });
@@ -79,18 +81,20 @@
         var valoresGuardados = valoresGuardadosDe(examen);
         return window.renderizarParametrosDesdeSQLite(body, examenId, valoresGuardados, {
             prefijo: 'modalItem_',
-            agrupar: !esHematologia && !esDengue,
+            agrupar: !esHematologia && !esDengue && !esToxoplasmosis,
             grupoUnico: esHematologia ? 'Hematología' : null,
             clasesFila: [
                 esHematologia && 'items-detallados-verticales',
                 esDengue && 'items-detallados-dengue',
+                esToxoplasmosis && 'items-detallados-toxoplasmosis',
                 soloResultados && 'items-detallados-tabla'
             ].filter(Boolean).join(' '),
-            cabecera: !esDengue && soloResultados,
-            unidades: !esDengue && soloResultados,
-            referencias: !esDengue
+            cabecera: false,
+            unidades: !esDengue,
+            referencias: true
         }).then(function() {
             if (esHematologia) agregarCampoObservaciones(body, valoresGuardados.__observaciones);
+            if (esToxoplasmosis) actualizarInterpretacionToxoplasmosis(body);
             if (examenId === 'proteinas_totales_fraccionadas' || examenId === 'proteinas_totales_albumina') {
                 actualizarProteinasFraccionadas(body);
             }
@@ -102,6 +106,53 @@
             console.error('[abrirModalItemsExamen] Error:', error);
         });
     };
+
+    function interpretarToxoplasmosis(igg, igm) {
+        var iggValor = Number(String(igg == null ? '' : igg).replace(',', '.'));
+        var igmValor = Number(String(igm == null ? '' : igm).replace(',', '.'));
+        if (!Number.isFinite(iggValor) || !Number.isFinite(igmValor)) {
+            return '';
+        }
+
+        var iggPositivo = iggValor >= 8.8;
+        var iggDudoso = iggValor >= 7.2 && iggValor < 8.8;
+        var iggNegativo = iggValor < 7.2;
+        var igmPositivo = igmValor >= 10;
+        var igmDudoso = igmValor >= 8.0 && igmValor < 10;
+        var igmNegativo = igmValor < 8.0;
+
+        if (iggPositivo && igmNegativo) {
+            return 'Infección pasada (inmune).';
+        }
+        if (iggNegativo && igmPositivo) {
+            return 'Posible falso positivo o infección reciente; confirmar con control posterior.';
+        }
+        if (iggPositivo && igmPositivo) {
+            return 'Posible infección reciente (< 12 meses). Se solicita prueba de avidez de IgG para confirmar.';
+        }
+        if (iggNegativo && igmNegativo) {
+            return 'Sin evidencia de infección. No inmune.';
+        }
+        if (iggDudoso || igmDudoso) {
+            return 'Resultado dudoso. Se recomienda repetir o confirmar con prueba de avidez.';
+        }
+        return 'Interpretación indeterminada. Confirmar con prueba adicional.';
+    }
+
+    function actualizarInterpretacionToxoplasmosis(body) {
+        var modalEl = document.getElementById('modalItemsExamen');
+        if (!modalEl || modalEl.getAttribute('data-examen-id') !== 'toxoplasmosis_igm_igg') return;
+
+        var igg = body.querySelector('.tabla-item-input[data-item-id="toxoplasmosis_igg"]');
+        var igm = body.querySelector('.tabla-item-input[data-item-id="toxoplasmosis_igm"]');
+        var contenedor = body.querySelector('.toxoplasmosis-interpretacion');
+        if (!contenedor) {
+            contenedor = document.createElement('div');
+            contenedor.className = 'toxoplasmosis-interpretacion alert alert-dark py-2 px-3 mb-0';
+            body.appendChild(contenedor);
+        }
+        contenedor.textContent = 'Interpretación: ' + (interpretarToxoplasmosis(igg ? igg.value : '', igm ? igm.value : '') || 'Complete ambos resultados.');
+    }
 
     function leerDatosModal(examenId) {
         var datos = {};
@@ -116,6 +167,9 @@
         if (Object.keys(referencias).length > 0) datos.__referencias = referencias;
         var observaciones = document.getElementById('hematologia_observaciones');
         if (observaciones) datos.__observaciones = observaciones.value.trim();
+        if (examenId === 'toxoplasmosis_igm_igg') {
+            datos.__interpretacion = interpretarToxoplasmosis(datos.toxoplasmosis_igg, datos.toxoplasmosis_igm);
+        }
         return datos;
     }
 
@@ -456,6 +510,9 @@
             }
             if (examenId === 'psa_total_fraccionada' && !esObservacion) {
                 actualizarPSAFraccionada(body);
+            }
+            if (examenId === 'toxoplasmosis_igm_igg' && !esObservacion) {
+                actualizarInterpretacionToxoplasmosis(body);
             }
             examen.resultado = JSON.stringify(leerDatosModal(examenId));
             examen.tipo = 'perfil';

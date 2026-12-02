@@ -10,7 +10,8 @@ window.App.examenesNormalesCompuestos = [
     'uroanalisis',
     'proteinas_totales_albumina',
     'proteinas_totales_fraccionadas',
-    'bilirrubina_total_fraccionada'
+    'bilirrubina_total_fraccionada',
+    'toxoplasmosis_igm_igg'
 ];
 
 window.esExamenNormalCompuesto = function(examenId) {
@@ -65,8 +66,7 @@ window.App.perfiles.perfil_prenatal = {
         { id: 'glicemia_basal', nombre: 'Glicemia', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 70, refMax: 100 },
         { id: 'vdrl', nombre: 'V.D.R.L.', area: 'Inmunología', unidad: '', tipo: 'texto' },
         { id: 'examen_orina', nombre: 'Examen de Orina', area: 'Uroanálisis', unidad: '', tipo: 'uroanalisis' },
-        { id: 'toxoplasmosis_igg', nombre: 'Toxoplasmosis Ig G', area: 'Inmunología', unidad: '', tipo: 'texto' },
-        { id: 'toxoplasmosis_igm', nombre: 'Toxoplasmosis Ig M', area: 'Inmunología', unidad: '', tipo: 'texto' },
+        { id: 'toxoplasmosis_igm_igg', nombre: 'Toxoplasmosis (IgG/IgM)', area: 'Inmunología', unidad: '', tipo: 'perfil' },
         { id: 'hiv', nombre: 'H.I.V.', area: 'Inmunología', unidad: '', tipo: 'texto' },
         { id: 'creatinina', nombre: 'Creatinina', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 0.6, refMax: 1.2 },
         { id: 'urea', nombre: 'Urea', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 15, refMax: 40 },

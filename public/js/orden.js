@@ -732,7 +732,7 @@
                 } else if (examenPerfil.tipo === 'perfil' && window.App.perfiles[examenPerfilId]) {
                     var perfilHijo = window.App.perfiles[examenPerfilId];
                     if ((examenId === 'perfil_veinte' || examenId === 'perfil_preoperatorio' ||
-                        examenId === 'perfil_hepatico') &&
+                        examenId === 'perfil_hepatico' || examenId === 'perfil_prenatal') &&
                         examenPerfil.id === 'hematologia_completa') {
                         var datosHematologiaPerfil = catalogoMap[examenPerfil.id] || perfilHijo;
                         var hematologiaPerfil = window.crearExamenDesdeCatalogo(datosHematologiaPerfil);

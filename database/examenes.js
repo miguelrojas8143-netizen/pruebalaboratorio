@@ -17,9 +17,11 @@ const {
     asegurarCatalogoBilirrubinas,
     asegurarCatalogoPSA,
     asegurarCatalogoDengue,
+    asegurarCatalogoToxoplasmosis,
     asegurarCatalogoVIH,
     asegurarCatalogoHelicobacter,
     asegurarPerfilHepatico,
+    asegurarPerfilPrenatal,
     asegurarParametrosHematologia,
     asegurarParametrosUroanalisis,
     asegurarParametrosHeces,
@@ -491,6 +493,7 @@ function guardarExamenesPaciente(db, orden, examenes) {
             const clavesDesconocidas = Object.keys(valores).filter(function(codigo) {
                 return codigo !== '__referencias' &&
                     codigo !== '__observaciones' &&
+                    codigo !== '__interpretacion' &&
                     !codigos.has(codigo);
             });
             if (clavesDesconocidas.length) {
@@ -831,10 +834,12 @@ function inicializarCatalogoExamenes(db, raizProyecto) {
     asegurarCatalogoBilirrubinas(db, raizProyecto);
     asegurarCatalogoPSA(db, raizProyecto);
     asegurarCatalogoDengue(db, raizProyecto);
+    asegurarCatalogoToxoplasmosis(db, raizProyecto);
     asegurarCatalogoVIH(db, raizProyecto);
     asegurarCatalogoHelicobacter(db, raizProyecto);
     asegurarParametrosHematologia(db, raizProyecto);
     asegurarPerfilHepatico(db, raizProyecto);
+    asegurarPerfilPrenatal(db, raizProyecto);
     const parametrosUroanalisis = asegurarParametrosUroanalisis(db, raizProyecto);
     if (parametrosUroanalisis > 0) {
         console.log('🧪 Parámetros de uroanálisis agregados al catálogo:', parametrosUroanalisis);

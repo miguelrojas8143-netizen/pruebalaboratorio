@@ -273,8 +273,45 @@
             indicadorExtremo: r.indicadorExtremo,
             unidad: examen.id === 'relacion_ag' ? '' : valorImprimible(examen.unidad),
             refTexto: valorImprimible(refTexto),
+            interpretacion: valorImprimible(examen.interpretacion),
             esSecrecionVaginal: examen.area === 'Secreción Vaginal'
         };
+    }
+
+    function interpretarToxoplasmosisIg(igg, igm) {
+        var iggValor = Number(String(igg == null ? '' : igg).replace(',', '.'));
+        var igmValor = Number(String(igm == null ? '' : igm).replace(',', '.'));
+        if (!Number.isFinite(iggValor) || !Number.isFinite(igmValor)) return '';
+
+        var iggPositivo = iggValor >= 8.8;
+        var iggDudoso = iggValor >= 7.2 && iggValor < 8.8;
+        var iggNegativo = iggValor < 7.2;
+        var igmPositivo = igmValor >= 10;
+        var igmDudoso = igmValor >= 8.0 && igmValor < 10;
+        var igmNegativo = igmValor < 8.0;
+
+        if (iggPositivo && igmNegativo) return 'Infección pasada (inmune).';
+        if (iggNegativo && igmPositivo) return 'Posible falso positivo o infección reciente; confirmar con control posterior.';
+        if (iggPositivo && igmPositivo) return 'Posible infección reciente (< 12 meses). Se solicita prueba de avidez de IgG para confirmar.';
+        if (iggNegativo && igmNegativo) return 'Sin evidencia de infección. No inmune.';
+        if (iggDudoso || igmDudoso) return 'Resultado dudoso. Se recomienda repetir o confirmar con prueba de avidez.';
+        return 'Interpretación indeterminada. Confirmar con prueba adicional.';
+    }
+
+    function interpretarResultadoToxoplasmosis(itemId, valor) {
+        var numero = Number(String(valor == null ? '' : valor).replace(',', '.'));
+        if (!Number.isFinite(numero)) return '';
+        if (itemId === 'toxoplasmosis_igg') {
+            if (numero < 7.2) return 'Negativo';
+            if (numero < 8.8) return 'Dudoso';
+            return 'Positivo';
+        }
+        if (itemId === 'toxoplasmosis_igm') {
+            if (numero < 8.0) return 'Negativo';
+            if (numero < 10) return 'Dudoso';
+            return 'Positivo';
+        }
+        return '';
     }
 
     function clasificarFilas(examenes, categoriaRef) {
@@ -357,6 +394,12 @@
             }
             var referenciasGuardadas = valores.__referencias || {};
 
+            if (detalleId === 'toxoplasmosis_igm_igg') {
+                var iggReporte = valores.toxoplasmosis_igg;
+                var igmReporte = valores.toxoplasmosis_igm;
+                valores.__interpretacion = interpretarToxoplasmosisIg(iggReporte, igmReporte);
+            }
+
             detalle.items.forEach(function(item) {
                 if ((detalleId === 'hematologia_completa' || detalleId === 'dengue_igm_igg' ||
                     examen.tipo !== 'perfil') &&
@@ -374,6 +417,9 @@
                     tipo: item.tipo === 'calculado' ? 'numerico'
                         : (item.tipo === 'calculado_texto' ? 'texto' : (item.tipo || 'numerico')),
                     resultado: valores[item.id] == null ? '' : String(valores[item.id]),
+                    interpretacion: detalleId === 'toxoplasmosis_igm_igg'
+                        ? interpretarResultadoToxoplasmosis(item.id, valores[item.id])
+                        : '',
                     grupoPerfil: examen.grupoPerfil,
                     grupo: item.grupo || examen.nombre
                 });
@@ -750,6 +796,9 @@
     /* ---------- Renderers para pantalla (Bootstrap) ---------- */
     function renderTablaDom(rows) {
         var esSecrecionVaginal = rows.length > 0 && rows[0].esSecrecionVaginal;
+        var esToxoplasmosis = rows.length > 0 && rows.some(function(row) {
+            return String(row.nombre || '').toLowerCase().indexOf('toxoplasma') !== -1;
+        });
         
         var headers = '<tr><th width="35%">Parámetro</th>';
         
@@ -761,7 +810,9 @@
                 return row.nombre && row.nombre.toLowerCase() === 'triglicéridos';
             });
             
-            if (tieneTrigliceridos) {
+            if (esToxoplasmosis) {
+                headers += '<th width="18%">Resultado</th><th width="12%">Unidad</th><th width="25%">Rango de referencia</th><th width="25%">Interpretación</th>';
+            } else if (tieneTrigliceridos) {
                 // For Perfil Veinte, use compact headers
                 headers += '<th width="20%">Triglicéridos</th><th width="15%">Unidad</th><th width="30%">Valores de Referencia</th>';
             } else {
@@ -789,7 +840,10 @@
                 // Check if this is Triglicéridos to apply the compact layout
                 var esTrigliceridos = nombre && nombre.toLowerCase() === 'triglicéridos';
                 
-                if (esTrigliceridos) {
+                if (esToxoplasmosis) {
+                    var interpretacionFila = row.interpretacion || '';
+                    html += '<tr><td class="fw-semibold">' + nombre + '</td><td class="' + clase + '">' + indicadorHtml + texto + '</td><td class="text-muted">' + unidad + '</td><td>' + refTexto + '</td><td>' + interpretacionFila + '</td></tr>';
+                } else if (esTrigliceridos) {
                     html += '<tr><td class="fw-semibold">' + nombre + '</td><td class="' + clase + '">' + indicadorHtml + texto + '</td><td class="text-muted">' + unidad + '</td><td>' + refTexto + '</td></tr>';
                 } else {
                     html += '<tr><td class="fw-semibold">' + nombre + '</td><td class="' + clase + '">' + indicadorHtml + texto + '</td><td class="text-muted">' + unidad + '</td><td>' + refTexto + '</td></tr>';
@@ -805,7 +859,33 @@
         var html = '<h6 class="reporte-area-titulo">' + seccion.nombre + '</h6>';
         seccion.subareas.forEach(function(sub) {
             if (sub.titulo) html += '<h6 class="reporte-subarea-titulo mt-3">' + sub.titulo + '</h6>';
-            if (sub.rows) html += renderTablaDom(sub.rows);
+            if (sub.rows) {
+                html += renderTablaDom(sub.rows);
+                var tox = sub.rows.filter(function(row) {
+                    return String(row.nombre || '').toLowerCase().indexOf('toxoplasma') !== -1;
+                });
+                if (tox.length) {
+                    var iggEstado = tox.find(function(row) { return String(row.nombre || '').toLowerCase().indexOf('igg') !== -1; });
+                    var igmEstado = tox.find(function(row) { return String(row.nombre || '').toLowerCase().indexOf('igm') !== -1; });
+                    if (iggEstado && igmEstado) {
+                        var global = '';
+                        if (iggEstado.interpretacion === 'Positivo' && igmEstado.interpretacion === 'Negativo') {
+                            global = 'Infección pasada (inmune).';
+                        } else if (iggEstado.interpretacion === 'Negativo' && igmEstado.interpretacion === 'Positivo') {
+                            global = 'Posible falso positivo o infección reciente; confirmar con control posterior.';
+                        } else if (iggEstado.interpretacion === 'Positivo' && igmEstado.interpretacion === 'Positivo') {
+                            global = 'Posible infección reciente (< 12 meses). Se solicita prueba de avidez de IgG para confirmar.';
+                        } else if (iggEstado.interpretacion === 'Negativo' && igmEstado.interpretacion === 'Negativo') {
+                            global = 'Sin evidencia de infección. No inmune.';
+                        } else if (iggEstado.interpretacion === 'Dudoso' || igmEstado.interpretacion === 'Dudoso') {
+                            global = 'Resultado dudoso. Se recomienda repetir o confirmar con prueba de avidez.';
+                        }
+                        if (global) {
+                            html += '<div class="alert alert-light border rounded mt-2 mb-0"><strong>Interpretación:</strong> ' + escapeHtml(global) + '</div>';
+                        }
+                    }
+                }
+            }
             if (sub.notas) {
                 html += '<h6 class="reporte-subarea-titulo mt-3">Notas y Observaciones</h6>';
                 html += '<div class="alert alert-light border rounded mb-0" style="white-space: pre-wrap;">' + escapeHtml(sub.notas) + '</div>';
@@ -1489,10 +1569,15 @@
         var margenIzquierdo = 14;
         var ancho = doc.internal.pageSize.getWidth() - 28;
         var altoLinea = 7.5 * 25.4 / 72 * 0.9;
+        var anchoPrueba = opciones.referenciasAnchas ? 56 : 72;
+        var anchoResultado = opciones.referenciasAnchas ? 38 : 45;
         var columnas = {
-            prueba: { x: margenIzquierdo, ancho: 72 },
-            resultado: { x: margenIzquierdo + 72, ancho: 45 },
-            referencia: { x: margenIzquierdo + 117, ancho: ancho - 117 }
+            prueba: { x: margenIzquierdo, ancho: anchoPrueba },
+            resultado: { x: margenIzquierdo + anchoPrueba, ancho: anchoResultado },
+            referencia: {
+                x: margenIzquierdo + anchoPrueba + anchoResultado,
+                ancho: ancho - anchoPrueba - anchoResultado
+            }
         };
         var y = opciones.y || 20;
 
@@ -2191,7 +2276,9 @@ function escribirFila(resultado) {
         payload.secciones.forEach(function(seccion) {
             seccion.subareas.forEach(function(sub) {
                 if (sub.rows) {
-                    var tituloSeccion = seccion.nombre + (sub.titulo ? ' - ' + sub.titulo : '');
+                    var tituloSeccion = seccion.nombre === 'Perfiles'
+                        ? (sub.titulo || '')
+                        : seccion.nombre + (sub.titulo ? ' - ' + sub.titulo : '');
                     y = agregarResultadosTexto(doc, tituloSeccion, sub.rows.map(function(row) {
                         return {
                             nombre: row.nombre,
@@ -2199,7 +2286,12 @@ function escribirFila(resultado) {
                             referencia: row.refTexto,
                             indicador: row.indicador
                         };
-                    }), { y: y, didDrawPage: encabezadoPagina, startY: yDespuesEncabezado });
+                    }), {
+                        y: y,
+                        didDrawPage: encabezadoPagina,
+                        startY: yDespuesEncabezado,
+                        referenciasAnchas: seccion.nombre === 'Perfiles'
+                    });
                 }
                 if (sub.notas) {
                     y = agregarResultadosTexto(doc, seccion.nombre + ' - Notas y Observaciones', [{

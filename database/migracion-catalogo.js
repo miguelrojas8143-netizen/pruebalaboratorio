@@ -720,6 +720,68 @@ function asegurarPerfilHepatico(db, raizProyecto) {
     return miembros.length;
 }
 
+function asegurarPerfilPrenatal(db, raizProyecto) {
+    const configuracion = leerConfiguracionDesdeArchivos(raizProyecto);
+    const dataset = normalizarConfiguracion(configuracion);
+    const perfil = dataset.perfiles.find(function(item) { return item.id === 'perfil_prenatal'; });
+    if (!perfil) throw new Error('No se encontró la definición de Perfil Prenatal.');
+
+    const miembros = dataset.perfilesExamenes
+        .filter(function(item) { return item.perfil_id === perfil.id; })
+        .sort(function(a, b) { return a.orden - b.orden; });
+    const esperado = [
+        'hematologia_completa',
+        'tipo_sanguineo_completo',
+        'glicemia_basal',
+        'vdrl',
+        'examen_orina',
+        'toxoplasmosis_igm_igg',
+        'hiv',
+        'creatinina',
+        'urea',
+        'hbsag'
+    ];
+    if (JSON.stringify(miembros.map(function(item) { return item.examen_id; })) !== JSON.stringify(esperado)) {
+        throw new Error('La definición de Perfil Prenatal no contiene los exámenes requeridos.');
+    }
+
+    const sincronizar = db.transaction(function() {
+        db.prepare(`
+            INSERT INTO perfiles (id, nombre, area, orden)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+                nombre = excluded.nombre,
+                area = excluded.area,
+                orden = excluded.orden
+        `).run(perfil.id, perfil.nombre, perfil.area, perfil.orden);
+
+        const existeExamen = db.prepare('SELECT 1 AS existe FROM examenes WHERE id = ?');
+        const actualizarNombreExamen = db.prepare(`
+            UPDATE examenes
+            SET nombre = ?
+            WHERE id = ? AND origen <> 'usuario'
+        `);
+        const insertarMiembro = db.prepare(`
+            INSERT INTO perfiles_examenes (perfil_id, examen_id, orden, grupo)
+            VALUES (?, ?, ?, ?)
+        `);
+        db.prepare('DELETE FROM perfiles_examenes WHERE perfil_id = ?').run(perfil.id);
+        miembros.forEach(function(miembro) {
+            if (!existeExamen.get(miembro.examen_id)) {
+                throw new Error('No existe el examen requerido por Perfil Prenatal: ' + miembro.examen_id);
+            }
+            const examen = dataset.examenes.find(function(item) { return item.id === miembro.examen_id; });
+            if (!examen) {
+                throw new Error('No se encontró la definición de catálogo para el examen: ' + miembro.examen_id);
+            }
+            actualizarNombreExamen.run(examen.nombre, miembro.examen_id);
+            insertarMiembro.run(miembro.perfil_id, miembro.examen_id, miembro.orden, miembro.grupo);
+        });
+    });
+    sincronizar();
+    return miembros.length;
+}
+
 function asegurarCatalogoCompuesto(db, raizProyecto, opciones) {
     const configuracion = leerConfiguracionDesdeArchivos(raizProyecto);
     const dataset = normalizarConfiguracion(configuracion);
@@ -839,6 +901,69 @@ function asegurarCatalogoPSA(db, raizProyecto) {
         cantidadParametros: 3,
         nombre: 'PSA'
     });
+}
+
+function asegurarCatalogoToxoplasmosis(db, raizProyecto) {
+    const dataset = normalizarConfiguracion(leerConfiguracionDesdeArchivos(raizProyecto));
+    const examen = dataset.examenes.find(function(item) { return item.id === 'toxoplasmosis_igm_igg'; });
+    const parametros = dataset.parametros.filter(function(item) {
+        return item.examen_id === 'toxoplasmosis_igm_igg';
+    });
+    if (!examen || parametros.length !== 2 || parametros.some(function(item) {
+        return item.tipo_interfaz !== 'numerico' || !item.obligatorio;
+    })) {
+        throw new Error('La configuración del panel Toxoplasmosis IgG/IgM está incompleta.');
+    }
+
+    const categoria = dataset.categorias.find(function(item) { return item.id === examen.categoria_id; });
+    if (!categoria) throw new Error('No se encontró la categoría del panel Toxoplasmosis IgG/IgM.');
+
+    const sincronizar = db.transaction(function() {
+        const categoriaExistente = db.prepare(
+            'SELECT id FROM categorias_examenes WHERE nombre = ? COLLATE NOCASE'
+        ).get(categoria.nombre);
+        const categoriaId = categoriaExistente ? categoriaExistente.id : categoria.id;
+        db.prepare(`
+            INSERT INTO categorias_examenes (id, nombre, orden)
+            VALUES (?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET nombre = excluded.nombre, orden = excluded.orden
+        `).run(categoriaId, categoria.nombre, categoria.orden);
+
+        db.prepare(`
+            INSERT INTO examenes
+                (id, categoria_id, nombre, unidad, tipo, tipo_formulario, grupo,
+                 valor_defecto, ref_min, ref_max, ref_texto, orden)
+            VALUES
+                (@id, @categoria_id, @nombre, @unidad, @tipo, @tipo_formulario, @grupo,
+                 @valor_defecto, @ref_min, @ref_max, @ref_texto, @orden)
+            ON CONFLICT(id) DO UPDATE SET
+                categoria_id = excluded.categoria_id,
+                nombre = excluded.nombre,
+                unidad = excluded.unidad,
+                tipo = excluded.tipo,
+                tipo_formulario = excluded.tipo_formulario,
+                grupo = excluded.grupo,
+                valor_defecto = excluded.valor_defecto,
+                ref_min = excluded.ref_min,
+                ref_max = excluded.ref_max,
+                ref_texto = excluded.ref_texto,
+                orden = excluded.orden
+            WHERE examenes.origen <> 'usuario'
+        `).run(Object.assign({}, examen, { categoria_id: categoriaId }));
+
+        db.prepare('DELETE FROM parametros_examen WHERE examen_id = ?').run(examen.id);
+        const guardarParametro = db.prepare(`
+            INSERT INTO parametros_examen
+                (examen_id, codigo, nombre, tipo_dato, tipo_interfaz, unidad, grupo,
+                 valor_defecto, ref_min, ref_max, ref_texto, obligatorio, orden, orden_render)
+            VALUES
+                (@examen_id, @codigo, @nombre, @tipo_dato, @tipo_interfaz, @unidad, @grupo,
+                 @valor_defecto, @ref_min, @ref_max, @ref_texto, @obligatorio, @orden, @orden_render)
+        `);
+        parametros.forEach(function(parametro) { guardarParametro.run(parametro); });
+    });
+    sincronizar();
+    return parametros.length;
 }
 
 function asegurarCatalogoDengue(db, raizProyecto) {
@@ -1239,9 +1364,11 @@ module.exports = {
     asegurarCatalogoBilirrubinas,
     asegurarCatalogoPSA,
     asegurarCatalogoDengue,
+    asegurarCatalogoToxoplasmosis,
     asegurarCatalogoVIH,
     asegurarCatalogoHelicobacter,
     asegurarPerfilHepatico,
+    asegurarPerfilPrenatal,
     asegurarParametrosHematologia,
     asegurarParametrosUroanalisis,
     asegurarParametrosHeces,

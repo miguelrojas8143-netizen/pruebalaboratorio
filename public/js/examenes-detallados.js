@@ -70,6 +70,13 @@ window.App.examenesDetallados.bioquimica_preoperatoria = {
         { id: 'tiempo_tromboplastina', nombre: 'Tiempo Parcial de Tromboplastina (T.P.T.)', unidad: 'seg', refMin: 25, refMax: 35, grupo: 'Coagulación' }
     ]
 };
+window.App.examenesDetallados.toxoplasmosis_igm_igg = {
+    nombre: 'Toxoplasmosis (IgG/IgM)',
+    items: [
+        { id: 'toxoplasmosis_igg', nombre: 'Toxoplasmosis IgG', unidad: 'UI/mL', tipo: 'numerico', grupo: 'Toxoplasmosis', refMin: 0, refMax: 7.2, refTexto: '< 7.2 negativo / 7.2–8.7 dudoso / ≥ 8.8 positivo', obligatorio: true },
+        { id: 'toxoplasmosis_igm', nombre: 'Toxoplasmosis IgM', unidad: 'AU/mL', tipo: 'numerico', grupo: 'Toxoplasmosis', refMin: 0, refMax: 8.0, refTexto: '< 8.0 negativo / 8.0–9.9 dudoso / ≥ 10 positivo', obligatorio: true }
+    ]
+};
 window.App.examenesDetallados.dengue_igm_igg = {
     nombre: 'Dengue (IgM/IgG)',
     items: [

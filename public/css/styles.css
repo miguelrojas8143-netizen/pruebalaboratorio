@@ -2086,6 +2086,51 @@ body.notification-modal-open {
     font-size: 0.82rem;
 }
 
+#modalItemsExamen.modal-editor-toxoplasmosis .modal-dialog {
+    width: min(460px, calc(100vw - 1rem));
+    max-width: 460px;
+}
+
+#modalItemsExamen.modal-editor-toxoplasmosis .modal-body {
+    padding: 0.45rem 0.65rem;
+}
+
+#modalItemsExamen.modal-editor-toxoplasmosis .items-detallados-toxoplasmosis {
+    display: block;
+    margin: 0;
+}
+
+#modalItemsExamen.modal-editor-toxoplasmosis .items-detallados-toxoplasmosis > [class*="col-"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    max-width: none;
+    margin: 0 0 0.55rem;
+    padding: 0;
+}
+
+#modalItemsExamen.modal-editor-toxoplasmosis .items-detallados-toxoplasmosis label {
+    margin: 0 0 0.15rem;
+    font-size: 0.82rem;
+}
+
+#modalItemsExamen.modal-editor-toxoplasmosis .items-detallados-toxoplasmosis .item-input-numerico {
+    max-width: 320px;
+}
+
+#modalItemsExamen.modal-editor-toxoplasmosis .items-detallados-toxoplasmosis .item-referencia {
+    display: block;
+    margin-top: 0.2rem;
+}
+
+#modalItemsExamen.modal-editor-toxoplasmosis .toxoplasmosis-interpretacion {
+    width: 100%;
+    font-size: 0.82rem;
+    background: #eef1f5;
+    border: 0;
+    color: #212529;
+}
+
 #modalItemsExamen.modal-editor-helicobacter .modal-dialog {
     width: min(380px, calc(100vw - 1rem));
     max-width: 380px;
