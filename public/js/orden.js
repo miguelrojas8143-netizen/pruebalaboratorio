@@ -125,6 +125,7 @@
             document.getElementById('pacienteVisitas').textContent = paciente.visitas;
             window.pacienteActivo = paciente;
             window.examenesOrden = paciente.examenes || [];
+            window.PerfilReumatoide.aplicarConfiguracion(window.examenesOrden, paciente);
             var tienePerfilPreoperatorio = paciente.perfiles.indexOf('perfil_preoperatorio') !== -1;
             var tieneGrupoPreoperatorioAnterior = window.examenesOrden.some(function(examen) {
                 return window.PerfilPreoperatorio.esAnalitoBioquimicaPreoperatoria(examen.id) &&
@@ -578,7 +579,8 @@
             } else if (examen.tipo === 'seleccion_unica') {
                 var opcionesHtml2 = (examen.opciones || []).map(function(opt) { return '<option value="' + opt + '" ' + (examen.resultado === opt ? 'selected' : '') + '>' + opt + '</option>'; }).join('');
                 if (window.esSecrecionVaginal(examen) || examen.id === 'helicobacter_heces' ||
-                    examen.id === 'helicobacter_total') {
+                    examen.id === 'helicobacter_total' ||
+                    (examen.id === 'vdrl' && examen.grupoPerfil === 'Perfil Reumatoide')) {
                     var btnClass = 'btn examen-action-btn btn-sm' + (tieneResultados ? ' has-results' : '');
                     fila.innerHTML = '<td class="fw-semibold">' + examen.nombre + '</td><td colspan="3"><button type="button" class="' + btnClass + '" onclick="window.abrirEditorResultadoExamen(\'' + examen.id + '\')"><i class="bi bi-pencil-square me-1"></i>Cargar resultados</button></td><td class="text-center"><button class="btn btn-sm btn-outline-danger" onclick="window.eliminarExamen(this)" title="Eliminar examen"><i class="bi bi-trash"></i></button></td>';
                 } else {
@@ -732,7 +734,8 @@
                 } else if (examenPerfil.tipo === 'perfil' && window.App.perfiles[examenPerfilId]) {
                     var perfilHijo = window.App.perfiles[examenPerfilId];
                     if ((examenId === 'perfil_veinte' || examenId === 'perfil_preoperatorio' ||
-                        examenId === 'perfil_hepatico' || examenId === 'perfil_prenatal') &&
+                        examenId === 'perfil_hepatico' || examenId === 'perfil_prenatal' ||
+                        examenId === 'perfil_reumatoide') &&
                         examenPerfil.id === 'hematologia_completa') {
                         var datosHematologiaPerfil = catalogoMap[examenPerfil.id] || perfilHijo;
                         var hematologiaPerfil = window.crearExamenDesdeCatalogo(datosHematologiaPerfil);
@@ -762,6 +765,9 @@
                     examen.grupoPerfil = grupoDeSeccionDelPerfil(examen);
                 });
             }
+            if (examenId === 'perfil_reumatoide') {
+                window.PerfilReumatoide.aplicarConfiguracion(examenesPerfil, window.pacienteActivo);
+            }
             var nuevos = examenesPerfil.filter(function(e) { return !idsExistentes.includes(e.id); });
             window.examenesOrden = window.examenesOrden.map(function(e) {
                 var actualizado = examenesPerfil.find(function(n) { return n.id === e.id; });
@@ -778,9 +784,17 @@
                     else if (!e.grupoPerfil || e.grupoPerfil === perfil.nombre) {
                         e.grupoPerfil = actualizado.grupoPerfil;
                     }
+                    if (examenId === 'perfil_reumatoide') {
+                        e.refMin = actualizado.refMin;
+                        e.refMax = actualizado.refMax;
+                        e.refTexto = actualizado.refTexto;
+                    }
                 }
                 return e;
             }).concat(nuevos);
+            if (examenId === 'perfil_reumatoide') {
+                window.PerfilReumatoide.aplicarConfiguracion(window.examenesOrden, window.pacienteActivo);
+            }
             if (examenId === 'perfil_preoperatorio') {
                 perfil.examenes.forEach(function(examen) {
                     if (examen.grupo) gruposExamenesExpandidos.add(examen.grupo);
@@ -927,6 +941,10 @@
         if (!fila) return;
         var examenId = fila.getAttribute('data-examen-id');
         var examen = (window.examenesOrden || []).find(function(e) { return e.id === examenId; });
+        if (window.PerfilReumatoide.esPruebaConReferenciaConfigurable(examen)) {
+            input.classList.remove('resultado-alto', 'resultado-bajo', 'resultado-normal');
+            return;
+        }
         if (examen && (examen.tipo === 'texto' || examen.tipo === 'tipo_sanguineo' || examen.tipo === 'seleccion_unica' || examen.tipo === 'multiselect_cantidad' || examen.tipoFormulario === 'heces' || examen.tipoFormulario === 'uroanalisis' || examen.tipoFormulario === 'antibiograma' || examen.tipoFormulario === 'antigenos_febriles')) return;
 
         var refMin = examen ? parseFloat(examen.refMin) : 0;

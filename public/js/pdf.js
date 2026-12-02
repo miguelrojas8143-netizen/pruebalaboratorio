@@ -629,6 +629,9 @@
             window.pacienteReferenciasAdaptadas = true;
             examenesNormales = window.aplicarReferenciasAdaptadas(paciente, examenesNormales);
         }
+        if (window.PerfilReumatoide) {
+            window.PerfilReumatoide.aplicarConfiguracion(examenesNormales, paciente);
+        }
 
         var ahora = new Date();
         var diasCortos = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
