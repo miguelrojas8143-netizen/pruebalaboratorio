@@ -107,20 +107,21 @@ window.App.perfiles.perfil_veinte = {
     nombre: 'Perfil Veinte',
     area: 'Perfiles',
     examenes: [
-        { id: 'hematologia_completa', nombre: 'Hematología Completa', area: 'Hematología', unidad: '', tipo: 'perfil' },
-        { id: 'trigliceridos', nombre: 'Triglicéridos', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 0, refMax: 160 },
-        { id: 'colesterol_total', nombre: 'Colesterol Total y Fraccionado', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 0, refMax: 200 },
-        { id: 'colesterol_hdl', nombre: 'Colesterol HDL', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 40, refMax: 60 },
-        { id: 'glicemia_basal', nombre: 'Glicemia', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 70, refMax: 100 },
-        { id: 'calcio', nombre: 'Calcio', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 8.5, refMax: 10.5 },
-        { id: 'fosforo', nombre: 'Fósforo', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 2.9, refMax: 4.7 },
-        { id: 'acido_urico', nombre: 'Ácido Úrico', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 3.5, refMax: 6.5 },
-        { id: 'creatinina', nombre: 'Creatinina', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 0.6, refMax: 1.2 },
-        { id: 'urea', nombre: 'Urea', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 15, refMax: 40 },
-        { id: 'tgo', nombre: 'TGO', area: 'Química Sanguínea', unidad: 'U/L', refMin: 5, refMax: 40 },
-        { id: 'tgp', nombre: 'TGP', area: 'Química Sanguínea', unidad: 'U/L', refMin: 7, refMax: 56 },
-        { id: 'examen_orina', nombre: 'Orina', area: 'Uroanálisis', unidad: '', tipo: 'uroanalisis' },
-        { id: 'examen_heces', nombre: 'Heces', area: 'Coproanálisis', unidad: '', tipo: 'heces' }
+        { id: 'hematologia_completa', nombre: 'Hematología Completa', area: 'Hematología', unidad: '', tipo: 'perfil', grupo: 'Hematología Completa' },
+        { id: 'trigliceridos', nombre: 'Triglicéridos', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 0, refMax: 160, grupo: 'Triglicéridos' },
+        { id: 'colesterol_total', nombre: 'Colesterol Total', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 0, refMax: 200, grupo: 'Colesterol Total y Fraccionado' },
+        { id: 'colesterol_hdl', nombre: 'Colesterol HDL', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 40, refMax: 60, grupo: 'Colesterol Total y Fraccionado' },
+        { id: 'colesterol_ldl', nombre: 'Colesterol LDL', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 0, refMax: 120, grupo: 'Colesterol Total y Fraccionado' },
+        { id: 'glicemia_basal', nombre: 'Glicemia', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 70, refMax: 100, grupo: 'Glicemia' },
+        { id: 'calcio', nombre: 'Calcio', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 8.5, refMax: 10.5, grupo: 'Calcio - Fósforo' },
+        { id: 'fosforo', nombre: 'Fósforo', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 2.9, refMax: 4.7, grupo: 'Calcio - Fósforo' },
+        { id: 'acido_urico', nombre: 'Ácido Úrico', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 3.5, refMax: 6.5, grupo: 'Ácido Úrico' },
+        { id: 'creatinina', nombre: 'Creatinina', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 0.6, refMax: 1.2, grupo: 'Creatinina' },
+        { id: 'urea', nombre: 'Urea', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 15, refMax: 40, grupo: 'Urea' },
+        { id: 'tgo', nombre: 'TGO', area: 'Química Sanguínea', unidad: 'U/L', refMin: 5, refMax: 40, grupo: 'TGO y TGP' },
+        { id: 'tgp', nombre: 'TGP', area: 'Química Sanguínea', unidad: 'U/L', refMin: 7, refMax: 56, grupo: 'TGO y TGP' },
+        { id: 'examen_orina', nombre: 'Orina', area: 'Uroanálisis', unidad: '', tipo: 'uroanalisis', grupo: 'Orina y Heces' },
+        { id: 'examen_heces', nombre: 'Heces', area: 'Coproanálisis', unidad: '', tipo: 'heces', grupo: 'Orina y Heces' }
     ]
 };
 

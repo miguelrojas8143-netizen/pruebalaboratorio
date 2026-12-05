@@ -891,6 +891,73 @@ function asegurarPerfilReumatoide(db, raizProyecto) {
     return miembros.length;
 }
 
+function asegurarPerfilVeinte(db, raizProyecto) {
+    const configuracion = leerConfiguracionDesdeArchivos(raizProyecto);
+    const dataset = normalizarConfiguracion(configuracion);
+    const perfil = dataset.perfiles.find(function(item) { return item.id === 'perfil_veinte'; });
+    if (!perfil) throw new Error('No se encontró la definición de Perfil Veinte.');
+
+    const miembros = dataset.perfilesExamenes
+        .filter(function(item) { return item.perfil_id === perfil.id; })
+        .sort(function(a, b) { return a.orden - b.orden; });
+    const esperado = [
+        'hematologia_completa',
+        'trigliceridos',
+        'colesterol_total',
+        'colesterol_hdl',
+        'colesterol_ldl',
+        'glicemia_basal',
+        'calcio',
+        'fosforo',
+        'acido_urico',
+        'creatinina',
+        'urea',
+        'tgo',
+        'tgp',
+        'examen_orina',
+        'examen_heces'
+    ];
+    if (JSON.stringify(miembros.map(function(item) { return item.examen_id; })) !== JSON.stringify(esperado)) {
+        throw new Error('La definición de Perfil Veinte no contiene los exámenes requeridos.');
+    }
+
+    const sincronizar = db.transaction(function() {
+        db.prepare(`
+            INSERT INTO perfiles (id, nombre, area, orden)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+                nombre = excluded.nombre,
+                area = excluded.area,
+                orden = excluded.orden
+        `).run(perfil.id, perfil.nombre, perfil.area, perfil.orden);
+
+        const existeExamen = db.prepare('SELECT 1 AS existe FROM examenes WHERE id = ?');
+        const actualizarNombreExamen = db.prepare(`
+            UPDATE examenes
+            SET nombre = ?
+            WHERE id = ? AND origen <> 'usuario'
+        `);
+        const insertarMiembro = db.prepare(`
+            INSERT INTO perfiles_examenes (perfil_id, examen_id, orden, grupo)
+            VALUES (?, ?, ?, ?)
+        `);
+        db.prepare('DELETE FROM perfiles_examenes WHERE perfil_id = ?').run(perfil.id);
+        miembros.forEach(function(miembro) {
+            if (!existeExamen.get(miembro.examen_id)) {
+                throw new Error('No existe el examen requerido por Perfil Veinte: ' + miembro.examen_id);
+            }
+            const examen = dataset.examenes.find(function(item) { return item.id === miembro.examen_id; });
+            if (!examen) {
+                throw new Error('No se encontró la definición de catálogo para el examen: ' + miembro.examen_id);
+            }
+            actualizarNombreExamen.run(examen.nombre, miembro.examen_id);
+            insertarMiembro.run(miembro.perfil_id, miembro.examen_id, miembro.orden, miembro.grupo);
+        });
+    });
+    sincronizar();
+    return miembros.length;
+}
+
 function asegurarCatalogoCompuesto(db, raizProyecto, opciones) {
     const configuracion = leerConfiguracionDesdeArchivos(raizProyecto);
     const dataset = normalizarConfiguracion(configuracion);
@@ -1480,6 +1547,7 @@ module.exports = {
     asegurarPerfilPrenatal,
     asegurarPerfilPediatrico,
     asegurarPerfilReumatoide,
+    asegurarPerfilVeinte,
     asegurarParametrosHematologia,
     asegurarParametrosUroanalisis,
     asegurarParametrosHeces,

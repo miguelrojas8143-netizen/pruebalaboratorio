@@ -24,6 +24,7 @@ const {
     asegurarPerfilPrenatal,
     asegurarPerfilPediatrico,
     asegurarPerfilReumatoide,
+    asegurarPerfilVeinte,
     asegurarParametrosHematologia,
     asegurarParametrosUroanalisis,
     asegurarParametrosHeces,
@@ -844,6 +845,7 @@ function inicializarCatalogoExamenes(db, raizProyecto) {
     asegurarPerfilPrenatal(db, raizProyecto);
     asegurarPerfilPediatrico(db, raizProyecto);
     asegurarPerfilReumatoide(db, raizProyecto);
+    asegurarPerfilVeinte(db, raizProyecto);
     const parametrosUroanalisis = asegurarParametrosUroanalisis(db, raizProyecto);
     if (parametrosUroanalisis > 0) {
         console.log('🧪 Parámetros de uroanálisis agregados al catálogo:', parametrosUroanalisis);
