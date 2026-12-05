@@ -22,6 +22,7 @@ const {
     asegurarCatalogoHelicobacter,
     asegurarPerfilHepatico,
     asegurarPerfilPrenatal,
+    asegurarPerfilPediatrico,
     asegurarPerfilReumatoide,
     asegurarParametrosHematologia,
     asegurarParametrosUroanalisis,
@@ -841,6 +842,7 @@ function inicializarCatalogoExamenes(db, raizProyecto) {
     asegurarParametrosHematologia(db, raizProyecto);
     asegurarPerfilHepatico(db, raizProyecto);
     asegurarPerfilPrenatal(db, raizProyecto);
+    asegurarPerfilPediatrico(db, raizProyecto);
     asegurarPerfilReumatoide(db, raizProyecto);
     const parametrosUroanalisis = asegurarParametrosUroanalisis(db, raizProyecto);
     if (parametrosUroanalisis > 0) {

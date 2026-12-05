@@ -1704,6 +1704,36 @@ function escribirFila(resultado) {
         };
         var y = opciones.y || 20;
 
+        function estimarAlturaBloque() {
+            var altura = 11;
+            (ordenGrupos || []).forEach(function(grupo) {
+                var filas = grupos[grupo];
+                if (!filas || !filas.length) return;
+                altura += 5;
+                filas.forEach(function(fila) {
+                    var celdas = [
+                        doc.splitTextToSize(valorImprimible(fila.nombre), columnas.parametro.ancho - 6),
+                        doc.splitTextToSize(valorImprimible(fila.resultado), columnas.resultado.ancho - 4)
+                    ];
+                    if (!omitirUnidad) {
+                        celdas.push(doc.splitTextToSize(valorImprimible(fila.unidad), columnas.unidad.ancho - 4));
+                    }
+                    celdas.push(doc.splitTextToSize(referenciaDe(fila), columnas.referencia.ancho - 4));
+                    altura += Math.max.apply(null, celdas.map(function(celda) { return celda.length; })) * altoLinea + 1.5;
+                });
+            });
+            return altura;
+        }
+
+        if (opciones.bloqueIndivisible === true &&
+            y + estimarAlturaBloque() > pageHeight - margenInferior) {
+            doc.addPage();
+            if (opciones.didDrawPage) {
+                opciones.didDrawPage({ pageNumber: doc.getNumberOfPages() });
+            }
+            y = opciones.startY || 56;
+        }
+
         function nuevaPagina() {
             doc.addPage();
             if (opciones.didDrawPage) {
@@ -1756,6 +1786,31 @@ function escribirFila(resultado) {
             if (!filas || !filas.length) return;
             escribirTituloGrupo(grupo);
 
+            if (opciones.bloqueIndivisible === true) {
+                var altoGrupoEstimado = 5;
+                filas.forEach(function(fila) {
+                    var celdasGrupo = [
+                        doc.splitTextToSize(valorImprimible(fila.nombre), columnas.parametro.ancho - 6),
+                        doc.splitTextToSize(valorImprimible(fila.resultado), columnas.resultado.ancho - 4)
+                    ];
+                    if (!omitirUnidad) celdasGrupo.push(doc.splitTextToSize(valorImprimible(fila.unidad), columnas.unidad.ancho - 4));
+                    celdasGrupo.push(doc.splitTextToSize(referenciaDe(fila), columnas.referencia.ancho - 4));
+                    altoGrupoEstimado += Math.max.apply(null, celdasGrupo.map(function(celda) { return celda.length; })) * altoLinea + 1.5;
+                });
+                if (y + altoGrupoEstimado > pageHeight - margenInferior) {
+                    doc.addPage();
+                    if (opciones.didDrawPage) opciones.didDrawPage({ pageNumber: doc.getNumberOfPages() });
+                    y = opciones.startY || 56;
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(9);
+                    doc.setTextColor(31, 78, 104);
+                    doc.text(textoPlano(titulo).toUpperCase(), margenIzquierdo, y);
+                    y += 6;
+                    escribirEncabezados();
+                    escribirTituloGrupo(grupo);
+                }
+            }
+
             filas.forEach(function(fila) {
                 // Sin `textoPlano`: un resultado puede contener de forma literal
                 // algo como "<observado>" y jsPDF no interpreta HTML, así que
@@ -1770,8 +1825,23 @@ function escribirFila(resultado) {
                 celdas.push(doc.splitTextToSize(referenciaDe(fila), columnas.referencia.ancho - 4));
                 var alto = Math.max.apply(null, celdas.map(function(c) { return c.length; })) * altoLinea + 1.5;
                 if (y + alto > pageHeight - margenInferior) {
-                    nuevaPagina();
-                    escribirTituloGrupo(grupo);
+                    if (opciones.bloqueIndivisible === true) {
+                        doc.addPage();
+                        if (opciones.didDrawPage) {
+                            opciones.didDrawPage({ pageNumber: doc.getNumberOfPages() });
+                        }
+                        y = opciones.startY || 56;
+                        doc.setFont('helvetica', 'bold');
+                        doc.setFontSize(9);
+                        doc.setTextColor(31, 78, 104);
+                        doc.text(textoPlano(titulo).toUpperCase(), margenIzquierdo, y);
+                        y += 6;
+                        escribirEncabezados();
+                        escribirTituloGrupo(grupo);
+                    } else {
+                        nuevaPagina();
+                        escribirTituloGrupo(grupo);
+                    }
                 }
                 doc.setFont('helvetica', 'bold');
                 doc.setFontSize(7.5);
@@ -2439,19 +2509,17 @@ function escribirFila(resultado) {
                 didDrawPage: encabezadoPagina,
                 startY: yDespuesEncabezado,
                 mostrarLineasFilas: false,
-                omitirUnidad: true
+                omitirUnidad: true,
+                bloqueIndivisible: true
             });
             escribirObservacionesBioanalista(payload.heces.observaciones);
             hecesRendered = true;
         }
         if (payload.uro) {
-            // Igual que en heces: orina puede compartir hoja con un examen corto.
-            // El salto se decide por el espacio disponible, no por otros módulos.
-            if (y + 12 > pageHeight - 30 && !hecesRendered) {
-                doc.addPage();
-                encabezadoPagina({ pageNumber: doc.getNumberOfPages() });
-                y = yDespuesEncabezado;
-            }
+            // Heces y orina forman parte de una misma hoja cuando caben.
+            // La función de grupos vuelve a comprobar el espacio real antes
+            // de abrir una nueva página, por lo que no se fuerza un salto
+            // únicamente porque el bloque anterior haya terminado.
             y = agregarGruposPDF(doc, 'EXAMEN DE ORINA', payload.uro.grupos, payload.uro.ordenGrupos, {
                 y: y,
                 didDrawPage: encabezadoPagina,

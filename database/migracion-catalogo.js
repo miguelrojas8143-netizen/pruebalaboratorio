@@ -782,6 +782,66 @@ function asegurarPerfilPrenatal(db, raizProyecto) {
     return miembros.length;
 }
 
+function asegurarPerfilPediatrico(db, raizProyecto) {
+    const configuracion = leerConfiguracionDesdeArchivos(raizProyecto);
+    const dataset = normalizarConfiguracion(configuracion);
+    const perfil = dataset.perfiles.find(function(item) { return item.id === 'perfil_pediatrico'; });
+    if (!perfil) throw new Error('No se encontró la definición de Perfil Pediátrico.');
+
+    const miembros = dataset.perfilesExamenes
+        .filter(function(item) { return item.perfil_id === perfil.id; })
+        .sort(function(a, b) { return a.orden - b.orden; });
+    const esperado = [
+        'hematologia_completa',
+        'creatinina',
+        'glicemia_basal',
+        'tipo_sanguineo_completo',
+        'asto',
+        'examen_heces',
+        'examen_orina',
+        'urea'
+    ];
+    if (JSON.stringify(miembros.map(function(item) { return item.examen_id; })) !== JSON.stringify(esperado)) {
+        throw new Error('La definición de Perfil Pediátrico no contiene los exámenes requeridos.');
+    }
+
+    const sincronizar = db.transaction(function() {
+        db.prepare(`
+            INSERT INTO perfiles (id, nombre, area, orden)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+                nombre = excluded.nombre,
+                area = excluded.area,
+                orden = excluded.orden
+        `).run(perfil.id, perfil.nombre, perfil.area, perfil.orden);
+
+        const existeExamen = db.prepare('SELECT 1 AS existe FROM examenes WHERE id = ?');
+        const actualizarNombreExamen = db.prepare(`
+            UPDATE examenes
+            SET nombre = ?
+            WHERE id = ? AND origen <> 'usuario'
+        `);
+        const insertarMiembro = db.prepare(`
+            INSERT INTO perfiles_examenes (perfil_id, examen_id, orden, grupo)
+            VALUES (?, ?, ?, ?)
+        `);
+        db.prepare('DELETE FROM perfiles_examenes WHERE perfil_id = ?').run(perfil.id);
+        miembros.forEach(function(miembro) {
+            if (!existeExamen.get(miembro.examen_id)) {
+                throw new Error('No existe el examen requerido por Perfil Pediátrico: ' + miembro.examen_id);
+            }
+            const examen = dataset.examenes.find(function(item) { return item.id === miembro.examen_id; });
+            if (!examen) {
+                throw new Error('No se encontró la definición de catálogo para el examen: ' + miembro.examen_id);
+            }
+            actualizarNombreExamen.run(examen.nombre, miembro.examen_id);
+            insertarMiembro.run(miembro.perfil_id, miembro.examen_id, miembro.orden, miembro.grupo);
+        });
+    });
+    sincronizar();
+    return miembros.length;
+}
+
 function asegurarPerfilReumatoide(db, raizProyecto) {
     const configuracion = leerConfiguracionDesdeArchivos(raizProyecto);
     const dataset = normalizarConfiguracion(configuracion);
@@ -1418,6 +1478,7 @@ module.exports = {
     asegurarCatalogoHelicobacter,
     asegurarPerfilHepatico,
     asegurarPerfilPrenatal,
+    asegurarPerfilPediatrico,
     asegurarPerfilReumatoide,
     asegurarParametrosHematologia,
     asegurarParametrosUroanalisis,

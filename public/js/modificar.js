@@ -46,20 +46,23 @@
 
         var edad = window.calcularEdad(fechaNac);
 
-        // Verificar cédula duplicada usando SQLite
-        try {
-            var resp = await window.api.obtenerPacientesCompletos();
-            if (resp.success) {
-                var existente = resp.pacientes.find(function(p) {
-                    return String(p.id) !== String(paciente.id) && (p.cedula || '') === cedula;
-                });
-                if (existente) {
-                    window.Notifications.error('La cédula ' + cedula + ' ya está registrada para otro paciente (' + existente.nombre + ').');
-                    return;
+        // La cédula es opcional; solo comparar duplicados cuando fue ingresada.
+        if (cedula) {
+            try {
+                var resp = await window.api.obtenerPacientesCompletos();
+                if (resp.success) {
+                    var existente = resp.pacientes.find(function(p) {
+                        return String(p.id) !== String(paciente.id) &&
+                            String(p.cedula || '').trim() === cedula;
+                    });
+                    if (existente) {
+                        window.Notifications.error('La cédula ' + cedula + ' ya está registrada para otro paciente (' + existente.nombre + ').');
+                        return;
+                    }
                 }
+            } catch (e) {
+                console.error('[guardarModificacion] Error verificando cédula:', e);
             }
-        } catch (e) {
-            console.error('[guardarModificacion] Error verificando cédula:', e);
         }
 
         paciente.nombre = nombre;
