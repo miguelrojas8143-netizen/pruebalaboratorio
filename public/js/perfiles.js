@@ -81,7 +81,7 @@ window.App.perfiles.perfil_pediatrico = {
         { id: 'hematologia_completa', nombre: 'Hematología Completa', area: 'Hematología', unidad: '', tipo: 'perfil', grupo: 'Hematología' },
         { id: 'creatinina', nombre: 'Creatinina', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 0.6, refMax: 1.2, grupo: 'Química Sanguínea' },
         { id: 'glicemia_basal', nombre: 'Glicemia', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 70, refMax: 100, grupo: 'Química Sanguínea' },
-        { id: 'tipo_sanguineo_completo', nombre: 'Grupo y Factor Rh', area: 'Hematología', unidad: '', tipo: 'tipo_sanguineo_completo', grupo: 'Hematología' },
+        { id: 'tipo_sanguineo_completo', nombre: 'Grupo Sanguíneo y Factor Rh', area: 'Hematología', unidad: '', tipo: 'tipo_sanguineo_completo', grupo: 'Grupo Sanguíneo y Factor Rh' },
         { id: 'asto', nombre: 'ASTO', area: 'Inmunología', unidad: 'UI/mL', refMin: 0, refMax: 200, grupo: 'Inmunología' },
         { id: 'examen_heces', nombre: 'Heces', area: 'Coproanálisis', unidad: '', tipo: 'heces', grupo: 'Coproanálisis' },
         { id: 'examen_orina', nombre: 'Orina', area: 'Uroanálisis', unidad: '', tipo: 'uroanalisis', grupo: 'Uroanálisis' },

@@ -590,6 +590,7 @@
             return e !== examenesHeces && e !== examenesUro && e !== examenesAb && e !== examenUrocultivo &&
                 e !== examenHemocultivo && e !== examenBaciloscopiaBk &&
                 e !== examenCultivoSecreciones && e !== examenAntigenosFebriles &&
+                e.id !== 'grupo_sanguineo_abo' && e.id !== 'factor_rh' &&
                 e.tipoFormulario !== 'heces' && e.tipoFormulario !== 'uroanalisis' &&
                 e.tipoFormulario !== 'antibiograma' && e.tipoFormulario !== 'urocultivo' &&
                 e.tipoFormulario !== 'hemocultivo' && e.tipoFormulario !== 'baciloscopia_bk' &&
@@ -726,6 +727,88 @@
             ? datosHematologia.__observaciones
             : '';
 
+        var examenVsg = examenes.find(function(examen) {
+            return examen.id === 'vsg' || examen.examen_id === 'vsg';
+        });
+        var vsgObservaciones = examenVsg && examenVsg.observaciones
+            ? String(examenVsg.observaciones).trim()
+            : '';
+
+        var examenGrupoSanguineo = examenes.find(function(examen) {
+            return examen.id === 'grupo_sanguineo_abo';
+        });
+        var examenFactorRh = examenes.find(function(examen) {
+            return examen.id === 'factor_rh';
+        });
+        var tipoSanguineoCompleto = examenes.find(function(examen) {
+            return examen.id === 'tipo_sanguineo_completo' || examen.examen_id === 'tipo_sanguineo_completo';
+        });
+        var datosTipoSanguineoGuardados = {};
+        if (tipoSanguineoCompleto) {
+            try {
+                datosTipoSanguineoGuardados = typeof tipoSanguineoCompleto.resultado === 'string'
+                    ? JSON.parse(tipoSanguineoCompleto.resultado || '{}')
+                    : (tipoSanguineoCompleto.resultado || {});
+            } catch (error) {}
+        }
+
+        var observacionesDesdeABO = '';
+        [examenGrupoSanguineo, examenFactorRh].forEach(function(examen) {
+            if (!examen || observacionesDesdeABO) return;
+            if (examen.observaciones) {
+                observacionesDesdeABO = String(examen.observaciones).trim();
+                return;
+            }
+            if (typeof examen.resultado === 'string' && examen.resultado.trim().charAt(0) === '{') {
+                try {
+                    var datosLegados = JSON.parse(examen.resultado);
+                    if (datosLegados && datosLegados.observaciones) {
+                        observacionesDesdeABO = String(datosLegados.observaciones).trim();
+                    }
+                } catch (error) {}
+            }
+        });
+
+        var observacionesTipoNormalizadas = '';
+        examenes.forEach(function(examen) {
+            if (!examen || typeof examen.resultado !== 'string') return;
+            if ((examen.id === 'tipo_sanguineo_completo' || examen.examen_id === 'tipo_sanguineo_completo') &&
+                examen.resultado.trim().charAt(0) === '{') {
+                try {
+                    var datosNormalizados = JSON.parse(examen.resultado);
+                    if (datosNormalizados && datosNormalizados.__observaciones) {
+                        observacionesTipoNormalizadas = String(datosNormalizados.__observaciones).trim();
+                    }
+                } catch (error) {}
+            }
+        });
+
+        var tipoSanguineoObservaciones = String(
+            (examenGrupoSanguineo && examenGrupoSanguineo.observaciones) ||
+            (examenFactorRh && examenFactorRh.observaciones) ||
+            observacionesTipoNormalizadas ||
+            datosTipoSanguineoGuardados.__observaciones ||
+            datosTipoSanguineoGuardados.observaciones ||
+            observacionesDesdeABO ||
+            (examenGrupoSanguineo && typeof examenGrupoSanguineo.resultado === 'string' && examenGrupoSanguineo.resultado.trim().charAt(0) === '{'
+                ? (() => {
+                    try {
+                        var legadoAbo = JSON.parse(examenGrupoSanguineo.resultado);
+                        return legadoAbo.observaciones || '';
+                    } catch (error) { return ''; }
+                })()
+                : '') ||
+            (examenFactorRh && typeof examenFactorRh.resultado === 'string' && examenFactorRh.resultado.trim().charAt(0) === '{'
+                ? (() => {
+                    try {
+                        var legadoRh = JSON.parse(examenFactorRh.resultado);
+                        return legadoRh.observaciones || '';
+                    } catch (error) { return ''; }
+                })()
+                : '') ||
+            ''
+        ).trim();
+
         var uro = null;
         if (examenesUro && window.tieneDatosUroanalisis(examenesUro)) {
             var datosUro = JSON.parse(examenesUro.resultado || '{}');
@@ -763,7 +846,20 @@
             ? window.FrotisVaginalModule.normalizarDatosFrotisVaginal(examenCultivoSecreciones.resultado)
             : null;
 
-        var hayResultados = examenesNormales.length > 0 ||
+        var tipoSanguineo = null;
+        var aboResultado = datosTipoSanguineoGuardados.abo ||
+            (examenGrupoSanguineo ? examenGrupoSanguineo.resultado : '');
+        var rhResultado = datosTipoSanguineoGuardados.rh ||
+            (examenFactorRh ? examenFactorRh.resultado : '');
+        if (aboResultado && rhResultado) {
+            tipoSanguineo = {
+                abo: aboResultado,
+                rh: rhResultado,
+                observaciones: tipoSanguineoObservaciones
+            };
+        }
+
+        var hayResultados = !!tipoSanguineo || examenesNormales.length > 0 ||
             (examenesHeces && window.tieneDatosHeces(examenesHeces)) ||
             (examenesUro && window.tieneDatosUroanalisis(examenesUro)) ||
             !!urocultivo ||
@@ -783,11 +879,14 @@
             secciones: secciones,
             heces: heces,
             hematologiaObservaciones: hematologiaObservaciones,
+            vsgObservaciones: vsgObservaciones,
+            tipoSanguineoObservaciones: tipoSanguineoObservaciones,
             uro: uro,
             urocultivo: urocultivo,
             hemocultivo: hemocultivo,
             baciloscopia: baciloscopia,
             cultivoSecreciones: cultivoSecreciones,
+            tipoSanguineo: tipoSanguineo,
             antibiograma: antibiograma,
             antigenosFebriles: antigenosFebriles,
             refAdaptadas: refAdaptadas,
@@ -1213,8 +1312,26 @@
             if (seccion.nombre === 'Hematología') {
                 s.innerHTML += renderObservacionesBioanalista(payload.hematologiaObservaciones);
             }
+            if (seccion.nombre === 'V.S.G. 1 Hora' && payload.vsgObservaciones) {
+                s.innerHTML += renderObservacionesBioanalista(payload.vsgObservaciones);
+            }
             if (contenedor) contenedor.appendChild(s);
         });
+
+        if (contenedor && payload.tipoSanguineo) {
+            var tipoSanguineo = document.createElement('div');
+            tipoSanguineo.className = 'reporte-area-grupo tipo-sanguineo-bloque';
+            tipoSanguineo.innerHTML = '<h6 class="reporte-area-titulo">Grupo Sanguíneo y Factor Rh</h6>' +
+                '<div class="pdf-resultado-wrapper"><table class="pdf-reporte-tabla table table-bordered table-sm">' +
+                '<thead><tr><th>Examen</th><th>Resultado</th><th>Valor de Referencia</th></tr></thead><tbody>' +
+                '<tr><td class="fw-semibold">Grupo Sanguíneo (ABO)</td><td>' + escapeHtml(payload.tipoSanguineo.abo) + '</td><td>A, B, AB u O</td></tr>' +
+                '<tr><td class="fw-semibold">Factor Rh</td><td>' + escapeHtml(payload.tipoSanguineo.rh) + '</td><td>Positivo o Negativo</td></tr>' +
+                '</tbody></table></div>' +
+                (payload.tipoSanguineo.observaciones
+                    ? renderObservacionesBioanalista(String(payload.tipoSanguineo.observaciones).replace(/\r\n/g, '\n'))
+                    : '');
+            contenedor.appendChild(tipoSanguineo);
+        }
 
         if (contenedor && payload.antigenosFebriles.length) {
             var antigenos = document.createElement('div');
@@ -1308,12 +1425,32 @@
     function filtrarExamenesSeleccionados(paciente, idsSeleccionados) {
         var ids = Object.create(null);
         idsSeleccionados.forEach(function(id) { ids[String(id)] = true; });
+        var incluyeGrupoSanguineo = ids.tipo_sanguineo_completo ||
+            ids.grupo_sanguineo_abo || ids.factor_rh ||
+            ids['Grupo Sanguíneo y Factor Rh'];
         var pacienteFiltrado = Object.assign({}, paciente);
         pacienteFiltrado.examenes = (paciente.examenes || []).filter(function(examen) {
             var id = examen.examen_id || examen.id || examen.nombre;
+            if (incluyeGrupoSanguineo &&
+                (id === 'grupo_sanguineo_abo' || id === 'factor_rh' ||
+                 id === 'tipo_sanguineo_completo' || id === 'Grupo Sanguíneo y Factor Rh')) {
+                return true;
+            }
             return id !== null && id !== undefined && ids[String(id)];
         });
         return pacienteFiltrado;
+    }
+
+    function mapearExamenesParaPdf(filas) {
+        return (filas || []).map(function(examen) {
+            return {
+                id: examen.examen_id || examen.nombre_examen || '',
+                nombre: examen.nombre_examen || '',
+                examen_id: examen.examen_id || '',
+                resultado: examen.resultado || '',
+                observaciones: examen.observaciones || ''
+            };
+        });
     }
 
     async function generarPDF(accion) {
@@ -1353,14 +1490,7 @@
         }
 
          var paciente = result.paciente;
-         paciente.examenes = (result.examenes || []).map(function(e) {
-             return {
-                 id: e.examen_id || e.nombre_examen || '',
-                 nombre: e.nombre_examen || '',
-                 examen_id: e.examen_id || '',
-                 resultado: e.resultado || ''
-             };
-         });
+         paciente.examenes = mapearExamenesParaPdf(result.examenes);
          // Enriquecer exámenes con datos del catálogo (area, tipo, unidad, referencias)
          paciente.examenes = window.enriquecerExamenesDesdeCatalogo
              ? window.enriquecerExamenesDesdeCatalogo(paciente.examenes)
@@ -1388,7 +1518,6 @@
 
         var nombreSanitizado = nombreArchivoReporte(paciente.nombre, paciente.orden || orden);
 
-        var logoData = await cargarLogoPDF();
         var payload;
         try {
             payload = buildPayload(paciente);
@@ -1403,8 +1532,15 @@
            window.Notifications.error('No hay resultados para mostrar en la vista previa.');
            return;
         }
-        // Construir el PDF con jsPDF
-        var doc = construirPDF(payload, logoData);
+        var doc;
+        try {
+            var logoData = await cargarLogoPDF();
+            doc = construirPDF(payload, logoData);
+        } catch (error) {
+            if (ventanaImpresion) ventanaImpresion.close();
+            window.Notifications.error('No se pudo generar el PDF: ' + error.message);
+            return;
+        }
         if (!doc) {
            if (ventanaImpresion) ventanaImpresion.close();
            return;
@@ -1598,7 +1734,7 @@
         }
 
         function escribirEncabezados() {
-            if (y + 12 > pageHeight - margenInferior) y = nuevaPagina();
+            if (y + 7 > pageHeight - margenInferior) y = nuevaPagina();
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(7.5);
             doc.setTextColor(25, 25, 25);
@@ -1612,15 +1748,30 @@
             y += 4;
         }
 
+        function prepararFila(resultado) {
+            var tieneIndicador = resultado.indicador === 'alto' || resultado.indicador === 'bajo' || resultado.indicadorExtremo === 'VE';
+            var columnaResultado = tieneIndicador
+                ? { x: columnas.resultado.x + 4, ancho: columnas.resultado.ancho - 4 }
+                : columnas.resultado;
+            var nombre = textoCelda(resultado.nombre || 'Examen', columnas.prueba);
+            var valor = textoCelda(resultado.resultado, columnaResultado);
+            var referencia = textoCelda(resultado.referencia, columnas.referencia);
+            return {
+                nombre: nombre,
+                valor: valor,
+                referencia: referencia,
+                columnaResultado: columnaResultado,
+                alto: Math.max(nombre.length, valor.length, referencia.length) * altoLinea + 1.5
+            };
+        }
+
+        function calcularAltoFila(resultado) {
+            return prepararFila(resultado).alto;
+        }
+
 function escribirFila(resultado) {
-        var tieneIndicador = resultado.indicador === 'alto' || resultado.indicador === 'bajo' || resultado.indicadorExtremo === 'VE';
-        var columnaResultado = tieneIndicador
-            ? { x: columnas.resultado.x + 4, ancho: columnas.resultado.ancho - 4 }
-            : columnas.resultado;
-        var nombre = textoCelda(resultado.nombre || 'Examen', columnas.prueba);
-        var valor = textoCelda(resultado.resultado, columnaResultado);
-        var referencia = textoCelda(resultado.referencia, columnas.referencia);
-        var alto = Math.max(nombre.length, valor.length, referencia.length) * altoLinea + 1.5;
+        var fila = prepararFila(resultado);
+        var alto = fila.alto;
         if (y + alto > pageHeight - margenInferior) {
             y = nuevaPagina();
             escribirEncabezados();
@@ -1641,14 +1792,22 @@ function escribirFila(resultado) {
             doc.setFont('helvetica', 'normal');
             doc.setTextColor(25, 25, 25);
         }
-        doc.text(nombre, columnas.prueba.x, y, { lineHeightFactor: 0.9 });
-        doc.text(valor, columnaResultado.x, y, { lineHeightFactor: 0.9 });
-        doc.text(referencia, columnas.referencia.x, y, { lineHeightFactor: 0.9 });
+        doc.text(fila.nombre, columnas.prueba.x, y, { lineHeightFactor: 0.9 });
+        doc.text(fila.valor, fila.columnaResultado.x, y, { lineHeightFactor: 0.9 });
+        doc.text(fila.referencia, columnas.referencia.x, y, { lineHeightFactor: 0.9 });
         y += alto;
     }
 
         function escribirTitulo() {
-            if (y + 12 > pageHeight - margenInferior) y = nuevaPagina();
+            // El título, los encabezados y la primera fila forman un bloque
+            // indivisible: si no caben completos, el bloque entero pasa a la
+            // hoja siguiente. Así el título nunca queda aislado al final de
+            // una página ni se separa del examen que encabeza.
+            var altoEncabezados = 7;
+            var altoPrimeraFila = resultados.length ? calcularAltoFila(resultados[0]) : 0;
+            if (y + 8 + altoEncabezados + altoPrimeraFila > pageHeight - margenInferior) {
+                y = nuevaPagina();
+            }
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(9);
             doc.setTextColor(31, 78, 104);
@@ -1869,6 +2028,7 @@ function escribirFila(resultado) {
         var doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
         var pageWidth = doc.internal.pageSize.getWidth();
         var pageHeight = doc.internal.pageSize.getHeight();
+        var anchoContenido = pageWidth - 28;
         var h = payload.header;
 
         function encabezadoPagina(data) {
@@ -2399,6 +2559,29 @@ function escribirFila(resultado) {
             }
         });
 
+        if (payload.tipoSanguineo) {
+            var observacionesTipoSanguineo = String(payload.tipoSanguineo.observaciones || '').replace(/\r\n/g, '\n').trim();
+            var lineasObservacionesTipo = observacionesTipoSanguineo
+                ? observacionesTipoSanguineo.split(/\r?\n/).reduce(function(total, linea) {
+                    return total + Math.max(1, doc.splitTextToSize(textoPlano(linea || ' '), anchoContenido - 6).length);
+                }, 0)
+                : 0;
+            var altoBloqueTipoSanguineo = 8 + 7 + 15 + (lineasObservacionesTipo ? 12 + lineasObservacionesTipo * 4 : 0);
+            if (y + altoBloqueTipoSanguineo > pageHeight - 30) {
+                doc.addPage();
+                encabezadoPagina({ pageNumber: doc.getNumberOfPages() });
+                y = yDespuesEncabezado;
+            }
+            y = agregarResultadosTexto(doc, 'Grupo Sanguíneo y Factor Rh', [
+                { nombre: 'Grupo Sanguíneo (ABO)', resultado: payload.tipoSanguineo.abo, referencia: 'A, B, AB u O' },
+                { nombre: 'Factor Rh', resultado: payload.tipoSanguineo.rh, referencia: 'Positivo o Negativo' }
+            ], { y: y, didDrawPage: encabezadoPagina, startY: yDespuesEncabezado });
+            if (payload.tipoSanguineo.observaciones) {
+                escribirObservacionesBioanalista(observacionesTipoSanguineo);
+            }
+            y += 4;
+        }
+
         if (payload.antigenosFebriles.length) {
             var paginaInicialAntigenos = doc.getNumberOfPages();
             doc.autoTable({
@@ -2603,6 +2786,7 @@ function escribirFila(resultado) {
         generarDesdePayload: generarDesdePayload,
         vistaPrevia: vistaPrevia,
         descargarPDF: descargarPDF,
+        mapearExamenesParaPdf: mapearExamenesParaPdf,
         // Núcleo reutilizable: un examen futuro sólo necesita un id de catálogo
         // con `items`; estas tres funciones resuelven agrupación y tabla.
         itemsDeExamen: itemsDeExamen,

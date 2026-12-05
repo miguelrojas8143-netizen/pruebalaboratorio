@@ -30,6 +30,21 @@
     break-inside: auto;
 }
 
+/* Grupo sanguíneo: título, resultados y observaciones deben permanecer juntos. */
+.tipo-sanguineo-bloque {
+    page-break-inside: avoid;
+    break-inside: avoid;
+    page-break-after: auto;
+    break-after: auto;
+}
+
+.tipo-sanguineo-bloque h6,
+.tipo-sanguineo-bloque table,
+.tipo-sanguineo-bloque .observaciones-bioanalista {
+    page-break-inside: avoid;
+    break-inside: avoid;
+}
+
 /* El Uroanálisis se mueve como bloque solo si no cabe completo. */
 .pdf-uroanalisis {
     page-break-before: auto;
@@ -304,10 +319,36 @@
 }
 
 #bloqueHeces,
-#bloqueUroanalisis {
+#bloqueUroanalisis,
+.tipo-sanguineo-bloque {
     margin: 18px 0 12px;
     page-break-inside: avoid;
     break-inside: avoid;
+}
+
+.tipo-sanguineo-bloque .pdf-reporte-tabla {
+    width: 100%;
+    table-layout: fixed;
+}
+
+.tipo-sanguineo-bloque .pdf-reporte-tabla th:nth-child(1),
+.tipo-sanguineo-bloque .pdf-reporte-tabla td:nth-child(1) {
+    width: 38%;
+}
+
+.tipo-sanguineo-bloque .pdf-reporte-tabla th:nth-child(2),
+.tipo-sanguineo-bloque .pdf-reporte-tabla td:nth-child(2) {
+    width: 27%;
+}
+
+.tipo-sanguineo-bloque .pdf-reporte-tabla th:nth-child(3),
+.tipo-sanguineo-bloque .pdf-reporte-tabla td:nth-child(3) {
+    width: 35%;
+}
+
+.tipo-sanguineo-bloque .reporte-subarea-titulo,
+.tipo-sanguineo-bloque .alert {
+    margin-bottom: 0;
 }
 
 .pdf-bloque {

@@ -104,12 +104,20 @@
                     nombre: e.nombre_examen || e.nombre || '',
                     grupoPerfil: e.grupoPerfil || null,
                     resultado: e.resultado || '',
+                    observaciones: e.observaciones || '',
                     referencia: e.referencia
                 };
             });
             paciente.examenes = window.enriquecerExamenesDesdeCatalogo
                 ? window.enriquecerExamenesDesdeCatalogo(examenesGuardados)
                 : examenesGuardados;
+
+            // El registro tipo_sanguineo_completo es un dato compuesto para PDF/SQLite.
+            // No debe convertirse en una tercera fila editable junto con ABO y Rh.
+            paciente.examenes = paciente.examenes.filter(function(examen) {
+                return examen.id !== 'tipo_sanguineo_completo' &&
+                    examen.examen_id !== 'tipo_sanguineo_completo';
+            });
             paciente.id = paciente.id || null;
             paciente.visitas = paciente.visitas || 1;
             paciente.refAdaptadas = paciente.refAdaptadas || false;
@@ -124,7 +132,12 @@
             document.getElementById('pacienteOrden').textContent = paciente.orden;
             document.getElementById('pacienteVisitas').textContent = paciente.visitas;
             window.pacienteActivo = paciente;
-            window.examenesOrden = paciente.examenes || [];
+            window.examenesOrden = (paciente.examenes || []).filter(function(examen, indice, lista) {
+                if (examen.id === 'tipo_sanguineo_completo' || examen.examen_id === 'tipo_sanguineo_completo') {
+                    return false;
+                }
+                return lista.findIndex(function(item) { return item.id === examen.id; }) === indice;
+            });
             window.PerfilReumatoide.aplicarConfiguracion(window.examenesOrden, paciente);
             var tienePerfilPreoperatorio = paciente.perfiles.indexOf('perfil_preoperatorio') !== -1;
             var tieneGrupoPreoperatorioAnterior = window.examenesOrden.some(function(examen) {
@@ -464,6 +477,16 @@
     function renderizarTablaExamenes() {
         var tbody = document.getElementById('tablaExamenes');
         tbody.innerHTML = '';
+
+        window.examenesOrden = (window.examenesOrden || []).filter(function(examen, indice, lista) {
+            if (!examen) return false;
+            var id = examen.id || examen.examen_id || '';
+            if (id === 'tipo_sanguineo_completo') return false;
+            return lista.findIndex(function(item) {
+                var itemId = item && (item.id || item.examen_id || '');
+                return itemId === id;
+            }) === indice;
+        });
         var tieneTipoSanguineoCompleto = (window.examenesOrden || []).some(function(e) {
             return e.id === 'grupo_sanguineo_abo' && window.examenesOrden.some(function(otro) {
                 return otro.id === 'factor_rh';
@@ -483,6 +506,10 @@
         var gruposPresentes = new Set();
         window.examenesOrden.forEach(function(examen, index) {
             if (tieneTipoSanguineoCompleto && examen.id === 'factor_rh') return;
+            if (tieneTipoSanguineoCompleto &&
+                (examen.id === 'grupo_sanguineo_abo' || examen.id === 'tipo_sanguineo_completo')) {
+                examen.grupoPerfil = 'Grupo Sanguíneo y Factor Rh';
+            }
             var grupoActual = examen.grupoPerfil || 'Exámenes individuales';
             if (grupoActual !== grupoAnterior) {
                 gruposPresentes.add(grupoActual);
@@ -513,6 +540,7 @@
             if (esFormularioTipoSanguineo(examen) && tieneTipoSanguineoCompleto) {
                 var examenRh = window.examenesOrden.find(function(item) { return item.id === 'factor_rh'; });
                 tieneResultados = !!(examen.resultado && examenRh && examenRh.resultado);
+                examen.grupoPerfil = 'Grupo Sanguíneo y Factor Rh';
             }
             var btnClass = 'btn examen-action-btn btn-sm' + (tieneResultados ? ' has-results' : '');
             if (esFormularioHeces(examen)) {
@@ -730,7 +758,12 @@
                     ? 'tipo_sanguineo_completo'
                     : examenPerfil.id;
                 if (examenPerfilId === 'tipo_sanguineo_completo') {
-                    examenesPerfil = examenesPerfil.concat(crearExamenesTipoSanguineo(catalogoMap));
+                    var yaExisteTipoSanguineo = ['grupo_sanguineo_abo', 'factor_rh'].some(function(id) {
+                        return idsExistentes.indexOf(id) !== -1;
+                    });
+                    if (!yaExisteTipoSanguineo) {
+                        examenesPerfil = examenesPerfil.concat(crearExamenesTipoSanguineo(catalogoMap));
+                    }
                 } else if (examenPerfil.tipo === 'perfil' && window.App.perfiles[examenPerfilId]) {
                     var perfilHijo = window.App.perfiles[examenPerfilId];
                     if ((examenId === 'perfil_febril' || examenId === 'perfil_veinte' || examenId === 'perfil_preoperatorio' ||
@@ -795,6 +828,31 @@
             if (examenId === 'perfil_reumatoide') {
                 window.PerfilReumatoide.aplicarConfiguracion(window.examenesOrden, window.pacienteActivo);
             }
+            var idsSanguineos = new Set(['grupo_sanguineo_abo', 'factor_rh']);
+            window.examenesOrden = window.examenesOrden.filter(function(examen, indice, lista) {
+                return lista.findIndex(function(item) { return item.id === examen.id; }) === indice;
+            });
+            var tieneAbo = window.examenesOrden.some(function(examen) { return examen.id === 'grupo_sanguineo_abo'; });
+            var tieneRh = window.examenesOrden.some(function(examen) { return examen.id === 'factor_rh'; });
+            if (tieneAbo && !tieneRh) {
+                var catalogoRh = catalogoMap.factor_rh;
+                if (catalogoRh) {
+                    var examenRhNuevo = crearExamenDesdeCatalogo(catalogoRh);
+                    examenRhNuevo.tipo = 'tipo_sanguineo';
+                    examenRhNuevo.tipoFormulario = 'tipo_sanguineo';
+                    examenRhNuevo.tipoSanguineoCompleto = true;
+                    examenRhNuevo.grupoPerfil = 'Grupo Sanguíneo y Factor Rh';
+                    window.examenesOrden.push(examenRhNuevo);
+                }
+            }
+            if (tieneAbo) {
+                window.examenesOrden.forEach(function(examen) {
+                    if (idsSanguineos.has(examen.id)) {
+                        examen.grupoPerfil = 'Grupo Sanguíneo y Factor Rh';
+                    }
+                });
+            }
+
             if (examenId === 'perfil_preoperatorio') {
                 perfil.examenes.forEach(function(examen) {
                     if (examen.grupo) gruposExamenesExpandidos.add(examen.grupo);
@@ -1267,6 +1325,15 @@
             return;
         }
         var examenesConResultados = (window.pacienteActivo.examenes || []).filter(window.examenTieneResultados);
+        var abo = (window.pacienteActivo.examenes || []).find(function(examen) {
+            return examen.id === 'grupo_sanguineo_abo' || examen.examen_id === 'grupo_sanguineo_abo';
+        });
+        var rh = (window.pacienteActivo.examenes || []).find(function(examen) {
+            return examen.id === 'factor_rh' || examen.examen_id === 'factor_rh';
+        });
+        if (abo && rh && String(abo.resultado || '').trim() && String(rh.resultado || '').trim()) {
+            examenesConResultados.push(abo, rh);
+        }
         var parametros = new URLSearchParams();
         parametros.set('orden', orden);
         if (Array.isArray(examenesSeleccionados)) {

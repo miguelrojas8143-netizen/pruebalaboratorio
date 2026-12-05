@@ -29,6 +29,26 @@
             });
 
             if (!datos) return;
+
+            if (examenId === 'tipo_sanguineo_completo') {
+                var yaExiste = ['grupo_sanguineo_abo', 'factor_rh'].some(function(id) {
+                    return window.examenesOrden.some(function(e) { return e.id === id; });
+                });
+                if (!yaExiste) {
+                    ['grupo_sanguineo_abo', 'factor_rh'].forEach(function(id) {
+                        var catalogoDato = catalogoMap[id];
+                        if (!catalogoDato) return;
+                        var nuevoSanguineo = window.crearExamenDesdeCatalogo(catalogoDato);
+                        nuevoSanguineo.tipo = 'tipo_sanguineo';
+                        nuevoSanguineo.tipoFormulario = 'tipo_sanguineo';
+                        nuevoSanguineo.tipoSanguineoCompleto = true;
+                        nuevoSanguineo.grupoPerfil = 'Grupo Sanguíneo y Factor Rh';
+                        window.examenesOrden.push(nuevoSanguineo);
+                    });
+                    agregados++;
+                }
+                return;
+            }
             var override = catalogoMap[datos.id];
             var merged = override ? Object.assign({}, datos, override) : datos;
             var nuevoExamen = window.crearExamenDesdeCatalogo(merged);

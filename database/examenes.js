@@ -454,6 +454,68 @@ function guardarExamenesPaciente(db, orden, examenes) {
             }
             if (!nombre) nombre = examenId;
 
+            if (examenId === 'grupo_sanguineo_abo' || examenId === 'factor_rh') {
+                const examenesSanguineos = (examenes || []).filter(function(item) {
+                    return item.id === 'grupo_sanguineo_abo' || item.id === 'factor_rh';
+                });
+                const abo = examenesSanguineos.find(function(item) { return item.id === 'grupo_sanguineo_abo'; });
+                const rh = examenesSanguineos.find(function(item) { return item.id === 'factor_rh'; });
+                let observaciones = String(
+                    (abo && (abo.observaciones || (abo.resultadoTipoSanguineo && (abo.resultadoTipoSanguineo.observaciones || abo.resultadoTipoSanguineo.__observaciones)))) ||
+                    (rh && (rh.observaciones || (rh.resultadoTipoSanguineo && (rh.resultadoTipoSanguineo.observaciones || rh.resultadoTipoSanguineo.__observaciones)))) ||
+                    ''
+                ).trim();
+                if (!observaciones) {
+                    for (const item of examenesSanguineos) {
+                        if (item && typeof item.resultado === 'string' && item.resultado.trim().charAt(0) === '{') {
+                            try {
+                                const legado = JSON.parse(item.resultado);
+                                if (legado && legado.observaciones) {
+                                    observaciones = String(legado.observaciones).trim();
+                                    break;
+                                }
+                            } catch (error) {}
+                        }
+                    }
+                }
+                const tipoSanguineo = JSON.stringify({
+                    abo: abo ? String(abo.resultado == null ? '' : abo.resultado) : '',
+                    rh: rh ? String(rh.resultado == null ? '' : rh.resultado) : '',
+                    observaciones: observaciones,
+                    __observaciones: observaciones
+                });
+
+                insertar.run(
+                    orden,
+                    'Grupo Sanguíneo y Factor Rh',
+                    tipoSanguineo,
+                    'tipo_sanguineo_completo',
+                    null,
+                    null,
+                    examen.grupoPerfil || 'Grupo Sanguíneo y Factor Rh'
+                );
+                insertar.run(
+                    orden,
+                    'Grupo Sanguíneo y Factor Rh',
+                    observaciones,
+                    'tipo_sanguineo_completo',
+                    '__observaciones',
+                    null,
+                    examen.grupoPerfil || 'Grupo Sanguíneo y Factor Rh'
+                );
+
+                insertar.run(
+                    orden,
+                    nombre,
+                    examen.resultado == null ? '' : String(examen.resultado),
+                    examenId || null,
+                    null,
+                    examen.referencia == null ? null : String(examen.referencia),
+                    examen.grupoPerfil || 'Grupo Sanguíneo y Factor Rh'
+                );
+                continue;
+            }
+
             if (examenId === 'antigenos_febriles' || examenId === 'urocultivo') {
                 const resultado = examen.resultado == null
                     ? ''
@@ -643,7 +705,8 @@ function mapearExamenesGuardados(db, filas) {
         const examenId = String(fila.examen_id || fila.nombre_examen || '').trim();
         const nombre = String(fila.nombre_examen || examenId).trim();
         const esParametroNormalizado = !!fila.idresultado;
-        const valoresLegados = !esParametroNormalizado && idsCompuestos.has(examenId)
+        const valoresLegados = !esParametroNormalizado &&
+            (idsCompuestos.has(examenId) || examenId === 'tipo_sanguineo_completo')
             ? analizarResultado(fila.resultado)
             : null;
 
@@ -679,7 +742,52 @@ function mapearExamenesGuardados(db, filas) {
         });
     });
 
-    return entradas.map(function(entrada) {
+    // Consolidar el tipo sanguíneo completo en dos entradas lógicas para que
+    // ABO y Rh sigan disponibles aunque la fila compuesta tenga un formato legado.
+    const tipoSanguineo = entradas.find(function(entrada) {
+        return entrada.id === 'tipo_sanguineo_completo' && entrada.valores;
+    });
+    if (tipoSanguineo) {
+        const abo = tipoSanguineo.valores.abo == null ? '' : String(tipoSanguineo.valores.abo);
+        const rh = tipoSanguineo.valores.rh == null ? '' : String(tipoSanguineo.valores.rh);
+        const observaciones = String(tipoSanguineo.valores.observaciones || tipoSanguineo.valores.__observaciones || '').trim();
+        if (abo || rh) {
+            const examenAbo = entradas.find(function(entrada) {
+                return entrada.id === 'grupo_sanguineo_abo';
+            });
+            const datosAbo = {
+                id: 'grupo_sanguineo_abo',
+                examen_id: 'grupo_sanguineo_abo',
+                nombre: 'Grupo Sanguíneo ABO',
+                nombre_examen: 'Grupo Sanguíneo ABO',
+                grupoPerfil: tipoSanguineo.grupoPerfil || 'Grupo Sanguíneo y Factor Rh',
+                resultado: abo,
+                observaciones: observaciones,
+                referencia: 'A, B, AB u O'
+            };
+            const examenRh = entradas.find(function(entrada) {
+                return entrada.id === 'factor_rh';
+            });
+            const datosRh = {
+                id: 'factor_rh',
+                examen_id: 'factor_rh',
+                nombre: 'Factor Rh',
+                nombre_examen: 'Factor Rh',
+                grupoPerfil: tipoSanguineo.grupoPerfil || 'Grupo Sanguíneo y Factor Rh',
+                resultado: rh,
+                observaciones: observaciones,
+                referencia: 'Positivo o Negativo'
+            };
+            if (examenAbo) Object.assign(examenAbo, datosAbo);
+            else entradas.push(datosAbo);
+            if (examenRh) Object.assign(examenRh, datosRh);
+            else entradas.push(datosRh);
+        }
+    }
+
+    return entradas.filter(function(entrada) {
+        return entrada.id !== 'tipo_sanguineo_completo';
+    }).map(function(entrada) {
         if (!entrada.valores) return entrada;
         if (Object.keys(entrada.referencias).length) {
             entrada.valores.__referencias = entrada.referencias;

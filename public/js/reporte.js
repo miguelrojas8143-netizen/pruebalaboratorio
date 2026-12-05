@@ -34,15 +34,60 @@
         // `examen_id` es el que permite resolver en el catálogo area, tipo y
         // tipoFormulario; sin él un formulario como heces se imprimiría como una
         // fila única con el JSON crudo.
-        paciente.examenes = (result.examenes || []).map(function(e) {
+        var filasExamenes = result.examenes || [];
+        var observacionTipoSanguineo = '';
+        filasExamenes.forEach(function(fila) {
+            if (fila.examen_id !== 'tipo_sanguineo_completo') return;
+            if (fila.idresultado === '__observaciones') {
+                observacionTipoSanguineo = String(fila.resultado || '').trim() || observacionTipoSanguineo;
+                return;
+            }
+            if (typeof fila.resultado === 'string' && fila.resultado.trim().charAt(0) === '{') {
+                try {
+                    var datosCompuestos = JSON.parse(fila.resultado);
+                    observacionTipoSanguineo = String(datosCompuestos.observaciones || datosCompuestos.__observaciones || '').trim() || observacionTipoSanguineo;
+                } catch (error) {}
+            }
+        });
+
+        paciente.examenes = filasExamenes.map(function(e) {
             return {
                 id: e.examen_id || e.nombre_examen || '',
                 nombre: e.nombre_examen || '',
                 examen_id: e.examen_id || '',
                 resultado: e.resultado || '',
-                referencia: e.referencia
+                referencia: e.referencia,
+                observaciones: e.examen_id === 'grupo_sanguineo_abo' || e.examen_id === 'factor_rh'
+                    ? observacionTipoSanguineo || e.observaciones || ''
+                    : (e.observaciones || '')
             };
         });
+
+        var existeAbo = paciente.examenes.some(function(examen) { return examen.id === 'grupo_sanguineo_abo'; });
+        var existeRh = paciente.examenes.some(function(examen) { return examen.id === 'factor_rh'; });
+        if (!existeAbo || !existeRh) {
+            filasExamenes.forEach(function(fila) {
+                if (fila.examen_id !== 'tipo_sanguineo_completo' || fila.idresultado !== null) return;
+                if (typeof fila.resultado !== 'string' || fila.resultado.trim().charAt(0) !== '{') return;
+                try {
+                    var datosTipo = JSON.parse(fila.resultado);
+                    if (!existeAbo && datosTipo.abo) {
+                        paciente.examenes.push({
+                            id: 'grupo_sanguineo_abo', examen_id: 'grupo_sanguineo_abo',
+                            nombre: 'Grupo Sanguíneo ABO', resultado: String(datosTipo.abo),
+                            observaciones: observacionTipoSanguineo || String(datosTipo.observaciones || '')
+                        });
+                    }
+                    if (!existeRh && datosTipo.rh) {
+                        paciente.examenes.push({
+                            id: 'factor_rh', examen_id: 'factor_rh',
+                            nombre: 'Factor Rh', resultado: String(datosTipo.rh),
+                            observaciones: observacionTipoSanguineo || String(datosTipo.observaciones || '')
+                        });
+                    }
+                } catch (error) {}
+            });
+        }
         // Enriquecer exámenes con datos del catálogo (area, tipo, unidad, referencias)
         paciente.examenes = window.enriquecerExamenesDesdeCatalogo
             ? window.enriquecerExamenesDesdeCatalogo(paciente.examenes)

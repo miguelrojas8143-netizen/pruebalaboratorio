@@ -320,8 +320,18 @@
         var examenes = window.examenesOrden || [];
         var examenABO = examenes.find(function(examen) { return examen.id === 'grupo_sanguineo_abo'; });
         var examenRh = examenes.find(function(examen) { return examen.id === 'factor_rh'; });
-        if (examenABO) examenABO.resultado = entradasCompletas ? grupo.value : '';
-        if (examenRh) examenRh.resultado = entradasCompletas ? factorRh.value : '';
+        var observaciones = document.getElementById('tipoSanguineoObservaciones');
+        var textoObservaciones = observaciones
+            ? String(observaciones.value || '').replace(/\r\n/g, '\n').trim()
+            : '';
+        if (examenABO) {
+            examenABO.resultado = entradasCompletas ? grupo.value : '';
+            examenABO.observaciones = textoObservaciones;
+        }
+        if (examenRh) {
+            examenRh.resultado = entradasCompletas ? factorRh.value : '';
+            examenRh.observaciones = textoObservaciones;
+        }
 
         var resultadoTexto = document.getElementById('resultadoTexto');
         if (resultadoTexto) {

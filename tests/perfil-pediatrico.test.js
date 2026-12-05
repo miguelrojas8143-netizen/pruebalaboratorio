@@ -33,10 +33,38 @@ test('Perfil Pediátrico contiene los exámenes de la imagen', () => {
     assert.ok(perfil);
     assert.equal(perfil.nombre, 'Perfil Pediátrico');
     assert.deepEqual(miembros.map((item) => item.examen_id), MIEMBROS);
+    const sanguineo = miembros.find((item) => item.examen_id === 'tipo_sanguineo_completo');
+    assert.ok(sanguineo);
+    assert.equal(sanguineo.grupo, 'Grupo Sanguíneo y Factor Rh');
     assert.equal(
         dataset.examenes.find((item) => item.id === 'hematologia_completa').tipo,
         'perfil'
     );
+});
+
+test('Grupo sanguíneo se muestra una sola vez y fuera de Hematología', () => {
+    const orden = fs.readFileSync(path.join(ROOT, 'public/js/orden.js'), 'utf8');
+    assert.match(orden, /tieneTipoSanguineoCompleto && examen\.id === 'factor_rh'\) return/);
+    assert.match(orden, /examen\.grupoPerfil = 'Grupo Sanguíneo y Factor Rh'/);
+
+    const perfiles = fs.readFileSync(path.join(ROOT, 'public/js/perfiles.js'), 'utf8');
+    assert.match(perfiles, /grupo: 'Grupo Sanguíneo y Factor Rh'/);
+
+    const modalPerfil = fs.readFileSync(path.join(ROOT, 'public/js/perfiles-modal.js'), 'utf8');
+    assert.match(modalPerfil, /examenId === 'tipo_sanguineo_completo'/);
+    assert.match(modalPerfil, /\['grupo_sanguineo_abo', 'factor_rh'\]/);
+
+    const tipoSanguineo = fs.readFileSync(path.join(ROOT, 'public/js/tipo-sanguineo.js'), 'utf8');
+    assert.match(tipoSanguineo, /grupo_sanguineo_abo/);
+    assert.match(tipoSanguineo, /factor_rh/);
+    assert.match(tipoSanguineo, /guardarPacienteExamenes/);
+    assert.match(tipoSanguineo, /tipoSanguineoObservaciones/);
+    assert.match(tipoSanguineo, /observacionesTexto/);
+
+    const pdf = fs.readFileSync(path.join(ROOT, 'public/js/pdf.js'), 'utf8');
+    assert.match(pdf, /tipo_sanguineo_completo/);
+    assert.match(pdf, /datosTipoSanguineoGuardados\.observaciones/);
+    assert.match(pdf, /escribirObservacionesBioanalista\(observacionesTipoSanguineo\)/);
 });
 
 test('La migración sincroniza el Perfil Pediátrico en una base existente', () => {

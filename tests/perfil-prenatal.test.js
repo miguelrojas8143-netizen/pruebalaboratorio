@@ -94,6 +94,35 @@ test('La migración sincroniza el Perfil Prenatal en una base existente', () => 
     assert.equal(nombresActualizados.length, MIEMBROS.length);
 });
 
+test('El grupo sanguíneo prenatal mantiene bloque unido y observa saltos de línea', () => {
+    const pdf = fs.readFileSync(path.join(ROOT, 'public/js/pdf.js'), 'utf8');
+    const css = fs.readFileSync(path.join(ROOT, 'public/css/pdf.css'), 'utf8');
+    const tipo = fs.readFileSync(path.join(ROOT, 'public/js/tipo-sanguineo.js'), 'utf8');
+
+    assert.match(pdf, /altoBloqueTipoSanguineo/);
+    assert.match(pdf, /observacionesTipoSanguineo\.split/);
+    assert.match(pdf, /escribirObservacionesBioanalista\(observacionesTipoSanguineo\)/);
+    assert.match(css, /\.tipo-sanguineo-bloque/);
+    assert.match(tipo, /replace\(\/\\r\\n\/g/);
+    assert.match(tipo, /__observaciones/);
+    assert.match(pdf, /observacionesTipoNormalizadas/);
+    assert.match(pdf, /examenGrupoSanguineo && examenGrupoSanguineo\.observaciones/);
+    assert.match(pdf, /incluyeGrupoSanguineo/);
+    assert.match(pdf, /!!tipoSanguineo \|\| examenesNormales\.length > 0/);
+});
+
+test('La impresión cuenta ABO y Rh aunque no haya otros exámenes normales', () => {
+    const orden = fs.readFileSync(path.join(ROOT, 'public/js/orden.js'), 'utf8');
+    const pdf = fs.readFileSync(path.join(ROOT, 'public/js/pdf.js'), 'utf8');
+    assert.match(orden, /String\(abo\.resultado/);
+    assert.match(orden, /String\(rh\.resultado/);
+    assert.match(pdf, /incluyeGrupoSanguineo/);
+    assert.match(pdf, /!!tipoSanguineo/);
+    const reporte = fs.readFileSync(path.join(ROOT, 'public/js/reporte.js'), 'utf8');
+    assert.match(reporte, /observacionTipoSanguineo/);
+    assert.match(reporte, /datosTipo\.observaciones/);
+});
+
 test('El perfil prenatal conserva hematología como formulario compuesto', () => {
     const orden = fs.readFileSync(path.join(ROOT, 'public/js/orden.js'), 'utf8');
     assert.ok(

@@ -779,6 +779,10 @@
                         <label class="form-label fw-semibold">Resultado:</label>
                         <div id="resultadoTexto" class="form-control bg-light">Seleccione el grupo sanguíneo y el factor Rh</div>
                     </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold" for="tipoSanguineoObservaciones">OBSERVACIONES</label>
+                        <textarea id="tipoSanguineoObservaciones" class="form-control observaciones-textarea" rows="3" placeholder="Observaciones del grupo sanguíneo y factor Rh..." oninput="determinarTipoSangre()"></textarea>
+                    </div>
                 </div>
                 <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-3">
                     <button type="button" class="btn btn-secondary" onclick="cerrarFormularioTipoSanguineo()" title="Cancelar" aria-label="Cancelar">
