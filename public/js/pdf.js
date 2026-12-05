@@ -2347,6 +2347,24 @@ function escribirFila(resultado) {
 
         // Escribir resultados de cada sección y subárea
         payload.secciones.forEach(function(seccion) {
+            var alturaSeccion = 12;
+            seccion.subareas.forEach(function(sub) {
+                if (sub.rows) {
+                    sub.rows.forEach(function(row) {
+                        var nombre = doc.splitTextToSize(textoPlano(row.nombre || 'Examen'), 69);
+                        var valor = doc.splitTextToSize(textoPlano(row.texto || row.resultado || ''), 42);
+                        var referencia = doc.splitTextToSize(textoPlano(row.refTexto || '-'), 69);
+                        alturaSeccion += Math.max(nombre.length, valor.length, referencia.length) * 4.1 + 2;
+                    });
+                }
+                if (sub.notas) alturaSeccion += 20;
+            });
+            if (y + alturaSeccion > pageHeight - 30) {
+                doc.addPage();
+                encabezadoPagina({ pageNumber: doc.getNumberOfPages() });
+                y = yDespuesEncabezado;
+            }
+
             seccion.subareas.forEach(function(sub) {
                 if (sub.rows) {
                     var tituloSeccion = seccion.nombre === 'Perfiles'
@@ -2525,7 +2543,8 @@ function escribirFila(resultado) {
                 didDrawPage: encabezadoPagina,
                 startY: yDespuesEncabezado,
                 mostrarLineasFilas: false,
-                omitirUnidad: true
+                omitirUnidad: true,
+                bloqueIndivisible: true
             });
             escribirObservacionesBioanalista(payload.uro.observaciones);
         }

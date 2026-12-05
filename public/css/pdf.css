@@ -30,10 +30,12 @@
     break-inside: auto;
 }
 
-/* El Uroanálisis comienza en una hoja nueva para no dejar su título aislado. */
+/* El Uroanálisis se mueve como bloque solo si no cabe completo. */
 .pdf-uroanalisis {
-    page-break-before: always;
-    break-before: page;
+    page-break-before: auto;
+    break-before: auto;
+    page-break-inside: avoid;
+    break-inside: avoid;
 }
 
 /* Mantiene el título unido al primer grupo que presenta sus resultados. */
@@ -842,9 +844,17 @@ sup {
     .reporte-area-grupo,
     .pdf-bloque,
     .pdf-especial {
-        page-break-inside: auto;
-        break-inside: auto;
+        page-break-inside: avoid;
+        break-inside: avoid;
         margin-bottom: 8px;
+    }
+
+    .reporte-area-grupo table,
+    .pdf-bloque table,
+    .reporte-area-grupo tr,
+    .pdf-bloque tr {
+        page-break-inside: avoid;
+        break-inside: avoid;
     }
 
     .reporte-tabla tr,
@@ -875,14 +885,10 @@ sup {
         break-inside: avoid;
     }
 
-    #bloqueHeces {
-        page-break-before: always;
-        break-before: page;
-    }
-
+    #bloqueHeces,
     #bloqueUroanalisis {
-        page-break-before: always;
-        break-before: page;
+        page-break-before: auto;
+        break-before: auto;
     }
 
 
