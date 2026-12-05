@@ -48,6 +48,7 @@ window.App.catalogo.push(
     { id: 'embarazo_sangre', nombre: 'Prueba de Embarazo en Sangre', area: 'Inmunología', unidad: '', tipo: 'texto', valorDefecto: '' },
     { id: 'embarazo_orina', nombre: 'Prueba de Embarazo en Orina', area: 'Inmunología', unidad: '', tipo: 'texto', valorDefecto: '' },
     { id: 'proteina_c_reactiva', nombre: 'Proteína C Reactiva (PCR)', area: 'Inmunología', unidad: 'mg/L', refMin: 0, refMax: 5 },
+    { id: 'mono_test', nombre: 'Mono Test', area: 'Inmunología', unidad: '', tipo: 'seleccion_unica', opciones: ['Positivo', 'Negativo'], valorDefecto: '' },
     { id: 'factor_reumatoide', nombre: 'Factor Reumatoide (RA-Test)', area: 'Inmunología', unidad: 'UI/mL', refMin: 0, refMax: 14 },
     { id: 'asto', nombre: 'Título de Antiestreptolisina O (ASTO/ASLO)', area: 'Inmunología', unidad: 'UI/mL', refMin: 0, refMax: 200 },
     { id: 'vdrl', nombre: 'V.D.R.L.', area: 'Inmunología', unidad: '', tipo: 'texto', valorDefecto: '' },

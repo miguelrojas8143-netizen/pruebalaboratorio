@@ -112,7 +112,7 @@
         if (campos && campos.length) campos[campos.length - 1].focus();
     };
 
-    window.guardarFormularioAntigenosFebriles = function() {
+    window.guardarFormularioAntigenosFebriles = async function() {
         if (!examenEditandoId) {
             window.Notifications.error('No se pudo identificar el examen de antígenos febriles que se está editando.');
             return;
@@ -136,12 +136,52 @@
             return antigeno.nombre || antigeno.resultado || antigeno.referencia;
         });
 
+        if (antigenos.length === 0) {
+            window.Notifications.error('Ingrese al menos un antígeno con su resultado.');
+            return;
+        }
+
+        var resultado = JSON.stringify({ antigenos: antigenos });
+        var orden = window.pacienteActivo ? window.pacienteActivo.orden : (window.getOrden ? window.getOrden() : '');
+        if (!orden) {
+            window.Notifications.error('No se pudo determinar la orden para guardar los resultados.');
+            return;
+        }
+        if (!window.api || typeof window.api.guardarPacienteExamenes !== 'function') {
+            window.Notifications.error('No está disponible el guardado en la base de datos.');
+            return;
+        }
+
+        var examenes = (window.examenesOrden || []).map(function(item) {
+            if (item.id !== examenEditandoId) return item;
+            return Object.assign({}, item, {
+                tipo: 'antigenos_febriles',
+                tipoFormulario: 'antigenos_febriles',
+                resultado: resultado
+            });
+        });
+
+        try {
+            var guardado = await window.api.guardarPacienteExamenes(orden, examenes);
+            if (!guardado || !guardado.success) {
+                throw new Error((guardado && guardado.error) || 'No se pudieron guardar los resultados.');
+            }
+        } catch (error) {
+            window.Notifications.error('Error al guardar los antígenos febriles: ' + error.message);
+            return;
+        }
+
         examen.tipoFormulario = 'antigenos_febriles';
         examen.tipo = 'antigenos_febriles';
-        examen.resultado = JSON.stringify({ antigenos: antigenos });
+        examen.resultado = resultado;
+        window.examenesOrden = examenes;
+        if (window.pacienteActivo) {
+            window.pacienteActivo.examenes = JSON.parse(JSON.stringify(examenes));
+        }
         examenEditandoId = null;
         document.getElementById('formularioAntigenosFebriles').style.display = 'none';
         window.renderizarTablaExamenes();
+        window.Notifications.success('Antígenos febriles guardados correctamente.');
     };
 
     window.cerrarFormularioAntigenosFebriles = function() {

@@ -958,6 +958,111 @@ function asegurarPerfilVeinte(db, raizProyecto) {
     return miembros.length;
 }
 
+function asegurarPerfilFebril(db, raizProyecto) {
+    const configuracion = leerConfiguracionDesdeArchivos(raizProyecto);
+    const dataset = normalizarConfiguracion(configuracion);
+    const perfil = dataset.perfiles.find(function(item) { return item.id === 'perfil_febril'; });
+    if (!perfil) throw new Error('No se encontró la definición de Perfil Febril.');
+
+    const miembros = dataset.perfilesExamenes
+        .filter(function(item) { return item.perfil_id === perfil.id; })
+        .sort(function(a, b) { return a.orden - b.orden; });
+    const esperado = [
+        'hematologia_completa',
+        'mono_test',
+        'antigenos_febriles',
+        'vsg',
+        'asto',
+        'examen_orina',
+        'proteina_c_reactiva'
+    ];
+    if (JSON.stringify(miembros.map(function(item) { return item.examen_id; })) !== JSON.stringify(esperado)) {
+        throw new Error('La definición de Perfil Febril no contiene los exámenes requeridos.');
+    }
+
+    const examenMonoTest = dataset.examenes.find(function(item) { return item.id === 'mono_test'; });
+    const categoriaMonoTest = examenMonoTest && dataset.categorias.find(function(item) {
+        return item.id === examenMonoTest.categoria_id;
+    });
+    if (!examenMonoTest || examenMonoTest.tipo !== 'seleccion_unica' || !categoriaMonoTest) {
+        throw new Error('La definición de Mono Test en el catálogo no es válida.');
+    }
+    const opcionesMonoTest = dataset.opcionesExamen.filter(function(opcion) {
+        return opcion.examen_id === 'mono_test';
+    });
+    if (opcionesMonoTest.length !== 2 ||
+        opcionesMonoTest[0].valor !== 'Positivo' ||
+        opcionesMonoTest[1].valor !== 'Negativo') {
+        throw new Error('Mono Test debe ofrecer exactamente Positivo/Negativo.');
+    }
+
+    const sincronizar = db.transaction(function() {
+        const categoriaExistente = db.prepare(
+            'SELECT id FROM categorias_examenes WHERE nombre = ? COLLATE NOCASE'
+        ).get(categoriaMonoTest.nombre);
+        const categoriaId = categoriaExistente ? categoriaExistente.id : categoriaMonoTest.id;
+        db.prepare(`
+            INSERT INTO categorias_examenes (id, nombre, orden)
+            VALUES (?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET nombre = excluded.nombre, orden = excluded.orden
+        `).run(categoriaId, categoriaMonoTest.nombre, categoriaMonoTest.orden);
+
+        db.prepare(`
+            INSERT INTO examenes
+                (id, categoria_id, nombre, unidad, tipo, tipo_formulario, grupo,
+                 valor_defecto, ref_min, ref_max, ref_texto, orden)
+            VALUES
+                (@id, @categoria_id, @nombre, @unidad, @tipo, @tipo_formulario, @grupo,
+                 @valor_defecto, @ref_min, @ref_max, @ref_texto, @orden)
+            ON CONFLICT(id) DO UPDATE SET
+                categoria_id = excluded.categoria_id,
+                nombre = excluded.nombre,
+                unidad = excluded.unidad,
+                tipo = excluded.tipo,
+                tipo_formulario = excluded.tipo_formulario,
+                grupo = excluded.grupo,
+                valor_defecto = excluded.valor_defecto,
+                ref_min = excluded.ref_min,
+                ref_max = excluded.ref_max,
+                ref_texto = excluded.ref_texto,
+                orden = excluded.orden
+            WHERE examenes.origen <> 'usuario'
+        `).run(Object.assign({}, examenMonoTest, { categoria_id: categoriaId }));
+
+        db.prepare('DELETE FROM opciones_examen WHERE examen_id = ?').run('mono_test');
+        opcionesMonoTest.forEach(function(opcion) {
+            db.prepare(`
+                INSERT INTO opciones_examen (examen_id, orden, valor)
+                VALUES (?, ?, ?)
+            `).run(opcion.examen_id, opcion.orden, opcion.valor);
+        });
+
+        db.prepare(`
+            INSERT INTO perfiles (id, nombre, area, orden)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+                nombre = excluded.nombre,
+                area = excluded.area,
+                orden = excluded.orden
+        `).run(perfil.id, perfil.nombre, perfil.area, perfil.orden);
+
+        const existeExamen = db.prepare('SELECT 1 AS existe FROM examenes WHERE id = ?');
+        const insertarMiembro = db.prepare(`
+            INSERT INTO perfiles_examenes (perfil_id, examen_id, orden, grupo)
+            VALUES (?, ?, ?, ?)
+        `);
+        db.prepare('DELETE FROM perfiles_examenes WHERE perfil_id = ?').run(perfil.id);
+        miembros.forEach(function(miembro) {
+            if (!existeExamen.get(miembro.examen_id)) {
+                throw new Error('No existe el examen requerido por Perfil Febril: ' + miembro.examen_id);
+            }
+            insertarMiembro.run(miembro.perfil_id, miembro.examen_id, miembro.orden, miembro.grupo);
+        });
+    });
+    sincronizar();
+    return miembros.length;
+}
+
 function asegurarCatalogoCompuesto(db, raizProyecto, opciones) {
     const configuracion = leerConfiguracionDesdeArchivos(raizProyecto);
     const dataset = normalizarConfiguracion(configuracion);
@@ -1548,6 +1653,7 @@ module.exports = {
     asegurarPerfilPediatrico,
     asegurarPerfilReumatoide,
     asegurarPerfilVeinte,
+    asegurarPerfilFebril,
     asegurarParametrosHematologia,
     asegurarParametrosUroanalisis,
     asegurarParametrosHeces,

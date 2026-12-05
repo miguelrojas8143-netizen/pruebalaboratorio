@@ -102,6 +102,20 @@ window.App.perfiles.perfil_reumatoide = {
         { id: 'acido_urico', nombre: 'Ácido Úrico', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 3.5, refMax: 6.5 }
     ]
 };
+window.App.perfiles.perfil_febril = {
+    id: 'perfil_febril',
+    nombre: 'Perfil Febril',
+    area: 'Perfiles',
+    examenes: [
+        { id: 'hematologia_completa', nombre: 'Hematología Completa', area: 'Hematología', unidad: '', tipo: 'perfil' },
+        { id: 'mono_test', nombre: 'Mono Test', area: 'Inmunología', unidad: '', tipo: 'seleccion_unica', opciones: ['Positivo', 'Negativo'] },
+        { id: 'antigenos_febriles', nombre: 'Antígenos Febriles (Widal)', area: 'Inmunología', unidad: '', tipo: 'texto' },
+        { id: 'vsg', nombre: 'V.S.G.', area: 'Hematología', unidad: 'mm/h', refMin: 3, refMax: 20 },
+        { id: 'asto', nombre: 'ASTO', area: 'Inmunología', unidad: 'UI/mL', refMin: 0, refMax: 200 },
+        { id: 'examen_orina', nombre: 'Orina', area: 'Uroanálisis', unidad: '', tipo: 'uroanalisis' },
+        { id: 'proteina_c_reactiva', nombre: 'Proteína C Reactiva', area: 'Inmunología', unidad: 'mg/L', refMin: 0, refMax: 5 }
+    ]
+};
 window.App.perfiles.perfil_veinte = {
     id: 'perfil_veinte',
     nombre: 'Perfil Veinte',

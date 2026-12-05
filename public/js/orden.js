@@ -733,7 +733,7 @@
                     examenesPerfil = examenesPerfil.concat(crearExamenesTipoSanguineo(catalogoMap));
                 } else if (examenPerfil.tipo === 'perfil' && window.App.perfiles[examenPerfilId]) {
                     var perfilHijo = window.App.perfiles[examenPerfilId];
-                    if ((examenId === 'perfil_veinte' || examenId === 'perfil_preoperatorio' ||
+                    if ((examenId === 'perfil_febril' || examenId === 'perfil_veinte' || examenId === 'perfil_preoperatorio' ||
                         examenId === 'perfil_hepatico' || examenId === 'perfil_prenatal' ||
                         examenId === 'perfil_pediatrico' || examenId === 'perfil_reumatoide') &&
                         examenPerfil.id === 'hematologia_completa') {
