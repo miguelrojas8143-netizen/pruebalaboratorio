@@ -19,15 +19,43 @@
         if (el) el.textContent = value == null ? '' : value;
     }
 
+    function formatearReferencia(texto, unidad) {
+        var referencia = String(texto == null ? '' : texto).trim();
+        if (!referencia || referencia === '-') return referencia || '-';
+
+        var partes = referencia.split(/\s+\/\s+|\s*;\s*|\s*\|\s*|\r?\n/)
+            .map(function(parte) { return parte.replace(/^[-•]\s*/, '').trim(); })
+            .filter(Boolean);
+        var esLista = partes.length > 1;
+        var unidadTexto = String(unidad == null ? '' : unidad).trim();
+
+        return partes.map(function(parte) {
+            if (unidadTexto && unidadTexto !== '-' &&
+                parte.toLocaleLowerCase().indexOf(unidadTexto.toLocaleLowerCase()) === -1) {
+                var coincidencia = parte.match(/^(.*?)([<>≤≥]?\s*-?\d+(?:[.,]\d+)?(?:\s*(?:-|–|—|a)\s*-?\d+(?:[.,]\d+)?)?)(.*)$/i);
+                if (coincidencia) {
+                    parte = coincidencia[1] + coincidencia[2] + ' ' + unidadTexto + coincidencia[3];
+                }
+            }
+            return (esLista ? '- ' : '') + parte;
+        }).join('\n');
+    }
+
     /** Referencia legible de un parámetro, con el rango numérico como respaldo. */
     function referenciaDe(item) {
         if (!item) return '-';
         if (item.sinReferencia) return '';
+        var referencia = '';
         if (item.refTexto !== undefined && item.refTexto !== null && String(item.refTexto).trim() !== '') {
-            return String(item.refTexto).trim();
+            referencia = String(item.refTexto).trim();
+        } else if (item.refMin != null && item.refMax != null) {
+            referencia = item.refMin + ' - ' + item.refMax;
         }
-        if (item.refMin != null && item.refMax != null) return item.refMin + ' - ' + item.refMax;
-        return '-';
+        return formatearReferencia(referencia || '-', item.unidad);
+    }
+
+    function referenciaHtml(texto) {
+        return escapeHtml(texto).replace(/\r?\n/g, '<br>');
     }
 
     /**
@@ -272,46 +300,9 @@
             indicador: r.indicador,
             indicadorExtremo: r.indicadorExtremo,
             unidad: examen.id === 'relacion_ag' ? '' : valorImprimible(examen.unidad),
-            refTexto: valorImprimible(refTexto),
-            interpretacion: valorImprimible(examen.interpretacion),
+            refTexto: formatearReferencia(valorImprimible(refTexto), examen.unidad),
             esSecrecionVaginal: examen.area === 'Secreción Vaginal'
         };
-    }
-
-    function interpretarToxoplasmosisIg(igg, igm) {
-        var iggValor = Number(String(igg == null ? '' : igg).replace(',', '.'));
-        var igmValor = Number(String(igm == null ? '' : igm).replace(',', '.'));
-        if (!Number.isFinite(iggValor) || !Number.isFinite(igmValor)) return '';
-
-        var iggPositivo = iggValor >= 8.8;
-        var iggDudoso = iggValor >= 7.2 && iggValor < 8.8;
-        var iggNegativo = iggValor < 7.2;
-        var igmPositivo = igmValor >= 10;
-        var igmDudoso = igmValor >= 8.0 && igmValor < 10;
-        var igmNegativo = igmValor < 8.0;
-
-        if (iggPositivo && igmNegativo) return 'Infección pasada (inmune).';
-        if (iggNegativo && igmPositivo) return 'Posible falso positivo o infección reciente; confirmar con control posterior.';
-        if (iggPositivo && igmPositivo) return 'Posible infección reciente (< 12 meses). Se solicita prueba de avidez de IgG para confirmar.';
-        if (iggNegativo && igmNegativo) return 'Sin evidencia de infección. No inmune.';
-        if (iggDudoso || igmDudoso) return 'Resultado dudoso. Se recomienda repetir o confirmar con prueba de avidez.';
-        return 'Interpretación indeterminada. Confirmar con prueba adicional.';
-    }
-
-    function interpretarResultadoToxoplasmosis(itemId, valor) {
-        var numero = Number(String(valor == null ? '' : valor).replace(',', '.'));
-        if (!Number.isFinite(numero)) return '';
-        if (itemId === 'toxoplasmosis_igg') {
-            if (numero < 7.2) return 'Negativo';
-            if (numero < 8.8) return 'Dudoso';
-            return 'Positivo';
-        }
-        if (itemId === 'toxoplasmosis_igm') {
-            if (numero < 8.0) return 'Negativo';
-            if (numero < 10) return 'Dudoso';
-            return 'Positivo';
-        }
-        return '';
     }
 
     function clasificarFilas(examenes, categoriaRef) {
@@ -394,12 +385,6 @@
             }
             var referenciasGuardadas = valores.__referencias || {};
 
-            if (detalleId === 'toxoplasmosis_igm_igg') {
-                var iggReporte = valores.toxoplasmosis_igg;
-                var igmReporte = valores.toxoplasmosis_igm;
-                valores.__interpretacion = interpretarToxoplasmosisIg(iggReporte, igmReporte);
-            }
-
             detalle.items.forEach(function(item) {
                 if ((detalleId === 'hematologia_completa' || detalleId === 'dengue_igm_igg' ||
                     examen.tipo !== 'perfil') &&
@@ -417,9 +402,7 @@
                     tipo: item.tipo === 'calculado' ? 'numerico'
                         : (item.tipo === 'calculado_texto' ? 'texto' : (item.tipo || 'numerico')),
                     resultado: valores[item.id] == null ? '' : String(valores[item.id]),
-                    interpretacion: detalleId === 'toxoplasmosis_igm_igg'
-                        ? interpretarResultadoToxoplasmosis(item.id, valores[item.id])
-                        : '',
+                    interpretacion: '',
                     grupoPerfil: examen.grupoPerfil,
                     grupo: item.grupo || examen.nombre
                 });
@@ -542,6 +525,39 @@
     /* ---------- Construcción del payload unificado ---------- */
     function buildPayload(paciente) {
         var examenes = JSON.parse(JSON.stringify(paciente.examenes || []));
+        var examenToxoplasmosis = examenes.find(function(examen) {
+            return examen.id === 'toxoplasmosis_igm_igg' ||
+                examen.examen_id === 'toxoplasmosis_igm_igg';
+        });
+        var datosToxoplasmosis = {};
+        if (examenToxoplasmosis) {
+            try {
+                datosToxoplasmosis = typeof examenToxoplasmosis.resultado === 'string'
+                    ? JSON.parse(examenToxoplasmosis.resultado || '{}')
+                    : (examenToxoplasmosis.resultado || {});
+            } catch (error) {}
+        }
+        if (!datosToxoplasmosis || typeof datosToxoplasmosis !== 'object' || Array.isArray(datosToxoplasmosis)) {
+            datosToxoplasmosis = {};
+        }
+        var toxoplasmosisObservaciones = String(datosToxoplasmosis.__observaciones || '').trim();
+        var examenQuimicaPerfilVeinte = examenes.find(function(examen) {
+            return examen.id === 'quimica_sanguinea_perfil_veinte' ||
+                examen.examen_id === 'quimica_sanguinea_perfil_veinte';
+        });
+        var datosQuimicaPerfilVeinte = {};
+        if (examenQuimicaPerfilVeinte) {
+            try {
+                datosQuimicaPerfilVeinte = typeof examenQuimicaPerfilVeinte.resultado === 'string'
+                    ? JSON.parse(examenQuimicaPerfilVeinte.resultado || '{}')
+                    : (examenQuimicaPerfilVeinte.resultado || {});
+            } catch (error) {}
+        }
+        if (!datosQuimicaPerfilVeinte || typeof datosQuimicaPerfilVeinte !== 'object' ||
+            Array.isArray(datosQuimicaPerfilVeinte)) {
+            datosQuimicaPerfilVeinte = {};
+        }
+        var quimicaSanguineaObservaciones = String(datosQuimicaPerfilVeinte.__observaciones || '').trim();
         var examenesHeces = examenes.find(function(e) {
             return e.tipoFormulario === 'heces' || 
                 e.id === 'examen_heces' || e.examen_id === 'examen_heces' ||
@@ -866,6 +882,7 @@
             !!hemocultivo ||
             !!baciloscopia ||
             !!cultivoSecreciones ||
+            !!quimicaSanguineaObservaciones ||
             (examenesAb && window.tieneDatosAntibiograma(examenesAb)) ||
             antigenosFebriles.length > 0;
 
@@ -879,6 +896,8 @@
             secciones: secciones,
             heces: heces,
             hematologiaObservaciones: hematologiaObservaciones,
+            toxoplasmosisObservaciones: toxoplasmosisObservaciones,
+            quimicaSanguineaObservaciones: quimicaSanguineaObservaciones,
             vsgObservaciones: vsgObservaciones,
             tipoSanguineoObservaciones: tipoSanguineoObservaciones,
             uro: uro,
@@ -898,9 +917,6 @@
     /* ---------- Renderers para pantalla (Bootstrap) ---------- */
     function renderTablaDom(rows) {
         var esSecrecionVaginal = rows.length > 0 && rows[0].esSecrecionVaginal;
-        var esToxoplasmosis = rows.length > 0 && rows.some(function(row) {
-            return String(row.nombre || '').toLowerCase().indexOf('toxoplasma') !== -1;
-        });
         
         var headers = '<tr><th width="35%">Parámetro</th>';
         
@@ -912,9 +928,7 @@
                 return row.nombre && row.nombre.toLowerCase() === 'triglicéridos';
             });
             
-            if (esToxoplasmosis) {
-                headers += '<th width="18%">Resultado</th><th width="12%">Unidad</th><th width="25%">Rango de referencia</th><th width="25%">Interpretación</th>';
-            } else if (tieneTrigliceridos) {
+            if (tieneTrigliceridos) {
                 // For Perfil Veinte, use compact headers
                 headers += '<th width="20%">Triglicéridos</th><th width="15%">Unidad</th><th width="30%">Valores de Referencia</th>';
             } else {
@@ -942,13 +956,10 @@
                 // Check if this is Triglicéridos to apply the compact layout
                 var esTrigliceridos = nombre && nombre.toLowerCase() === 'triglicéridos';
                 
-                if (esToxoplasmosis) {
-                    var interpretacionFila = row.interpretacion || '';
-                    html += '<tr><td class="fw-semibold">' + nombre + '</td><td class="' + clase + '">' + indicadorHtml + texto + '</td><td class="text-muted">' + unidad + '</td><td>' + refTexto + '</td><td>' + interpretacionFila + '</td></tr>';
-                } else if (esTrigliceridos) {
-                    html += '<tr><td class="fw-semibold">' + nombre + '</td><td class="' + clase + '">' + indicadorHtml + texto + '</td><td class="text-muted">' + unidad + '</td><td>' + refTexto + '</td></tr>';
+                if (esTrigliceridos) {
+                    html += '<tr><td class="fw-semibold">' + nombre + '</td><td class="' + clase + '">' + indicadorHtml + texto + '</td><td class="text-muted">' + unidad + '</td><td>' + referenciaHtml(refTexto) + '</td></tr>';
                 } else {
-                    html += '<tr><td class="fw-semibold">' + nombre + '</td><td class="' + clase + '">' + indicadorHtml + texto + '</td><td class="text-muted">' + unidad + '</td><td>' + refTexto + '</td></tr>';
+                    html += '<tr><td class="fw-semibold">' + nombre + '</td><td class="' + clase + '">' + indicadorHtml + texto + '</td><td class="text-muted">' + unidad + '</td><td>' + referenciaHtml(refTexto) + '</td></tr>';
                 }
             }
         });
@@ -963,30 +974,6 @@
             if (sub.titulo) html += '<h6 class="reporte-subarea-titulo mt-3">' + sub.titulo + '</h6>';
             if (sub.rows) {
                 html += renderTablaDom(sub.rows);
-                var tox = sub.rows.filter(function(row) {
-                    return String(row.nombre || '').toLowerCase().indexOf('toxoplasma') !== -1;
-                });
-                if (tox.length) {
-                    var iggEstado = tox.find(function(row) { return String(row.nombre || '').toLowerCase().indexOf('igg') !== -1; });
-                    var igmEstado = tox.find(function(row) { return String(row.nombre || '').toLowerCase().indexOf('igm') !== -1; });
-                    if (iggEstado && igmEstado) {
-                        var global = '';
-                        if (iggEstado.interpretacion === 'Positivo' && igmEstado.interpretacion === 'Negativo') {
-                            global = 'Infección pasada (inmune).';
-                        } else if (iggEstado.interpretacion === 'Negativo' && igmEstado.interpretacion === 'Positivo') {
-                            global = 'Posible falso positivo o infección reciente; confirmar con control posterior.';
-                        } else if (iggEstado.interpretacion === 'Positivo' && igmEstado.interpretacion === 'Positivo') {
-                            global = 'Posible infección reciente (< 12 meses). Se solicita prueba de avidez de IgG para confirmar.';
-                        } else if (iggEstado.interpretacion === 'Negativo' && igmEstado.interpretacion === 'Negativo') {
-                            global = 'Sin evidencia de infección. No inmune.';
-                        } else if (iggEstado.interpretacion === 'Dudoso' || igmEstado.interpretacion === 'Dudoso') {
-                            global = 'Resultado dudoso. Se recomienda repetir o confirmar con prueba de avidez.';
-                        }
-                        if (global) {
-                            html += '<div class="alert alert-light border rounded mt-2 mb-0"><strong>Interpretación:</strong> ' + escapeHtml(global) + '</div>';
-                        }
-                    }
-                }
             }
             if (sub.notas) {
                 html += '<h6 class="reporte-subarea-titulo mt-3">Notas y Observaciones</h6>';
@@ -1041,9 +1028,9 @@
                     '<td class="' + escapeHtml(fila.clase || '') + '">' + escapeHtml(valorImprimible(fila.resultado)) + '</td>';
                 if (columnas === 4) {
                     html += '<td class="text-muted">' + escapeHtml(valorImprimible(fila.unidad)) + '</td>' +
-                        '<td>' + escapeHtml(referenciaDe(fila)) + '</td>';
+                        '<td>' + referenciaHtml(referenciaDe(fila)) + '</td>';
                 } else if (omitirUnidad) {
-                    html += '<td>' + escapeHtml(referenciaDe(fila)) + '</td>';
+                    html += '<td>' + referenciaHtml(referenciaDe(fila)) + '</td>';
                 }
                 html += '</tr>';
             });
@@ -1311,6 +1298,17 @@
             s.innerHTML = renderAreaDom(seccion);
             if (seccion.nombre === 'Hematología') {
                 s.innerHTML += renderObservacionesBioanalista(payload.hematologiaObservaciones);
+            }
+            if (seccion.nombre === 'Química Sanguínea') {
+                s.innerHTML += renderObservacionesBioanalista(payload.quimicaSanguineaObservaciones);
+            }
+            var contieneToxoplasmosis = seccion.subareas.some(function(sub) {
+                return sub.rows && sub.rows.some(function(row) {
+                    return /^Toxoplasmosis\s*\(?\s*Ig[GM]\s*\)?$/i.test(String(row.nombre || ''));
+                });
+            });
+            if (contieneToxoplasmosis) {
+                s.innerHTML += renderObservacionesBioanalista(payload.toxoplasmosisObservaciones);
             }
             if (seccion.nombre === 'V.S.G. 1 Hora' && payload.vsgObservaciones) {
                 s.innerHTML += renderObservacionesBioanalista(payload.vsgObservaciones);
@@ -1738,9 +1736,9 @@
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(7.5);
             doc.setTextColor(25, 25, 25);
-            doc.text('PARAMETRO', columnas.prueba.x, y);
+            doc.text('PARÁMETRO', columnas.prueba.x, y);
             doc.text('RESULTADO', columnas.resultado.x, y);
-            doc.text('VALOR DE REFERENCIA', columnas.referencia.x, y);
+            doc.text('VALORES DE REFERENCIA', columnas.referencia.x, y);
             y += 3;
             doc.setDrawColor(120, 120, 120);
             doc.setLineWidth(0.25);
@@ -2105,8 +2103,9 @@ function escribirFila(resultado) {
         doc.text('', pageWidth / 2, y, { align: 'center' });// espacio para posibles títulos de sección
         y += 1;// espacio después del encabezado del reporte
       
+
         // Función para escribir observaciones del bioanalista en el PDF
-        function escribirObservacionesBioanalista(texto) {
+        function escribirObservacionesBioanalista(texto, titulo) {
             if (!texto || String(texto).trim() === '') return;
             var lineas = doc.splitTextToSize(String(texto), pageWidth - 28);
             if (y + 12 > pageHeight - 30) {
@@ -2117,7 +2116,7 @@ function escribirFila(resultado) {
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(8.5);
             doc.setTextColor(31, 78, 104);
-            doc.text('OBSERVACIONES', 14, y + 4);
+            doc.text(titulo || 'OBSERVACIONES', 14, y + 4);
             y += 8;
             doc.setFont('helvetica', 'normal');
             doc.setFontSize(8);
@@ -2530,19 +2529,40 @@ function escribirFila(resultado) {
                     var tituloSeccion = seccion.nombre === 'Perfiles'
                         ? (sub.titulo || '')
                         : seccion.nombre + (sub.titulo ? ' - ' + sub.titulo : '');
-                    y = agregarResultadosTexto(doc, tituloSeccion, sub.rows.map(function(row) {
+                    var filasPdf = sub.rows.map(function(row) {
+                        var tipoToxoplasmosis = String(row.nombre || '').match(
+                            /^Toxoplasmosis\s*\(?\s*(Ig[GM])\s*\)?$/i
+                        );
+                        var resultado = row.unidad && row.unidad !== '-'
+                            ? row.texto + ' ' + row.unidad
+                            : row.texto;
                         return {
-                            nombre: row.nombre,
-                            resultado: row.unidad && row.unidad !== '-' ? row.texto + ' ' + row.unidad : row.texto,
-                            referencia: row.refTexto,
+                            nombre: tipoToxoplasmosis ? 'Toxoplasmosis' : row.nombre,
+                            resultado: tipoToxoplasmosis
+                                ? 'Ig' + tipoToxoplasmosis[1].slice(-1).toUpperCase() + ' ' + resultado
+                                : resultado,
+                            referencia: formatearReferencia(row.refTexto, row.unidad),
                             indicador: row.indicador
                         };
-                    }), {
+                    });
+                    var esToxoplasmosis = filasPdf.some(function(fila) {
+                        return fila.nombre === 'Toxoplasmosis' && /^Ig[GM]\s/.test(fila.resultado);
+                    });
+                    y = agregarResultadosTexto(doc, tituloSeccion, filasPdf, {
                         y: y,
                         didDrawPage: encabezadoPagina,
                         startY: yDespuesEncabezado,
-                        referenciasAnchas: seccion.nombre === 'Perfiles'
+                        referenciasAnchas: seccion.nombre === 'Perfiles' || esToxoplasmosis
                     });
+                    var contieneToxoplasmosis = sub.rows.some(function(row) {
+                        return /^Toxoplasmosis\s*\(?\s*Ig[GM]\s*\)?$/i.test(String(row.nombre || ''));
+                    });
+                    if (contieneToxoplasmosis) {
+                        escribirObservacionesBioanalista(
+                            payload.toxoplasmosisObservaciones,
+                            'OBSERVACIONES'
+                        );
+                    }
                 }
                 if (sub.notas) {
                     y = agregarResultadosTexto(doc, seccion.nombre + ' - Notas y Observaciones', [{
@@ -2556,6 +2576,12 @@ function escribirFila(resultado) {
             y += 2;
             if (seccion.nombre === 'Hematología') {
                 escribirObservacionesBioanalista(payload.hematologiaObservaciones);
+            }
+            if (seccion.nombre === 'Química Sanguínea') {
+                escribirObservacionesBioanalista(
+                    payload.quimicaSanguineaObservaciones,
+                    'OBSERVACIONES'
+                );
             }
         });
 
@@ -2793,7 +2819,8 @@ function escribirFila(resultado) {
         construirGruposDeExamen: construirGruposDeExamen,
         renderTablaParametrosDom: renderTablaParametrosDom,
         agregarGruposPDF: agregarGruposPDF,
-        valorImprimible: valorImprimible
+        valorImprimible: valorImprimible,
+        formatearReferencia: formatearReferencia
     };
 
     window.vistaPrevia = vistaPrevia;

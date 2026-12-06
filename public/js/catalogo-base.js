@@ -6,6 +6,7 @@ window.App.catalogo = window.App.catalogo || [];
 window.App.catalogo.push(
     { id: 'hematologia_completa', nombre: 'Hematología Completa', area: 'Hematología', unidad: '', tipo: 'perfil' },
     { id: 'bioquimica_preoperatoria', nombre: 'Bioquímica y Coagulación Preoperatoria', area: 'Química Sanguínea', unidad: '', tipo: 'perfil' },
+    { id: 'quimica_sanguinea_perfil_veinte', nombre: 'Química Sanguínea', area: 'Química Sanguínea', unidad: '', tipo: 'perfil' },
     { id: 'globulos_blancos', nombre: 'Glóbulos Blancos', area: 'Hematología', unidad: 'x10³/µL', refMin: 4.0, refMax: 10.0 },
     { id: 'neutrofilos_num', nombre: 'Neutrófilos #', area: 'Hematología', unidad: 'x10³/µL', refMin: 2.0, refMax: 7.0, tipo: 'calculado' },
     { id: 'linfocitos_num', nombre: 'Linfocitos #', area: 'Hematología', unidad: 'x10³/µL', refMin: 1.0, refMax: 4.0, tipo: 'calculado' },

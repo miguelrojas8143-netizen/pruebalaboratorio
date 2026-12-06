@@ -902,18 +902,7 @@ function asegurarPerfilVeinte(db, raizProyecto) {
         .sort(function(a, b) { return a.orden - b.orden; });
     const esperado = [
         'hematologia_completa',
-        'trigliceridos',
-        'colesterol_total',
-        'colesterol_hdl',
-        'colesterol_ldl',
-        'glicemia_basal',
-        'calcio',
-        'fosforo',
-        'acido_urico',
-        'creatinina',
-        'urea',
-        'tgo',
-        'tgp',
+        'quimica_sanguinea_perfil_veinte',
         'examen_orina',
         'examen_heces'
     ];
@@ -1631,6 +1620,15 @@ function asegurarParametrosHematologia(db, raizProyecto) {
     return asegurarParametrosExamen(db, raizProyecto, 'hematologia_completa', 'Hematología Completa');
 }
 
+function asegurarParametrosQuimicaPerfilVeinte(db, raizProyecto) {
+    return asegurarParametrosExamen(
+        db,
+        raizProyecto,
+        'quimica_sanguinea_perfil_veinte',
+        'Química Sanguínea'
+    );
+}
+
 module.exports = {
     ARCHIVOS_FUENTE,
     ORDENES_RENDER,
@@ -1655,6 +1653,7 @@ module.exports = {
     asegurarPerfilVeinte,
     asegurarPerfilFebril,
     asegurarParametrosHematologia,
+    asegurarParametrosQuimicaPerfilVeinte,
     asegurarParametrosUroanalisis,
     asegurarParametrosHeces,
     asegurarParametrosHecesSeriado,

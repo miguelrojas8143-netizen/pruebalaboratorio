@@ -10,7 +10,10 @@ const {
     leerConfiguracionDesdeArchivos,
     normalizarConfiguracion
 } = require('../database/migracion-catalogo');
-const { guardarExamenesPaciente } = require('../database/examenes');
+const {
+    guardarExamenesPaciente,
+    mapearExamenesGuardados
+} = require('../database/examenes');
 
 const ROOT = path.resolve(__dirname, '..');
 const MIEMBROS = [
@@ -131,7 +134,7 @@ test('El perfil prenatal conserva hematología como formulario compuesto', () =>
     );
 });
 
-test('El guardado del perfil prenatal acepta la interpretación calculada de Toxoplasmosis', () => {
+test('El guardado del perfil prenatal conserva los resultados y observaciones de Toxoplasmosis', () => {
     const filasGuardadas = [];
     const parametros = [
         { codigo: 'toxoplasmosis_igg' },
@@ -148,6 +151,9 @@ test('El guardado del perfil prenatal acepta la interpretación calculada de Tox
             }
             if (consulta.startsWith('SELECT id, nombre FROM examenes')) {
                 return { all() { return []; } };
+            }
+            if (consulta.startsWith('SELECT DISTINCT examen_id FROM parametros_examen')) {
+                return { all() { return [{ examen_id: 'toxoplasmosis_igm_igg' }]; } };
             }
             if (consulta.startsWith('DELETE FROM paciente_examenes')) return { run() {} };
             if (consulta.startsWith('INSERT INTO paciente_examenes')) {
@@ -166,12 +172,31 @@ test('El guardado del perfil prenatal acepta la interpretación calculada de Tox
         resultado: {
             toxoplasmosis_igg: '9',
             toxoplasmosis_igm: '2',
-            __interpretacion: 'Infección pasada (inmune).'
+            __observaciones: 'Muestra revisada por bioanalista.'
         }
     }]);
 
     assert.deepEqual(
         filasGuardadas.map((fila) => [fila[4], fila[2]]),
-        [['toxoplasmosis_igg', '9'], ['toxoplasmosis_igm', '2']]
+        [
+            ['__observaciones', 'Muestra revisada por bioanalista.'],
+            ['toxoplasmosis_igg', '9'],
+            ['toxoplasmosis_igm', '2']
+        ]
+    );
+
+    const examenesCargados = mapearExamenesGuardados(db, filasGuardadas.map((fila) => ({
+        orden_paciente: fila[0],
+        nombre_examen: fila[1],
+        resultado: fila[2],
+        examen_id: fila[3],
+        idresultado: fila[4],
+        referencia: fila[5],
+        grupo_perfil: fila[6]
+    })));
+    const toxoplasmosis = examenesCargados.find((examen) => examen.id === 'toxoplasmosis_igm_igg');
+    assert.equal(
+        JSON.parse(toxoplasmosis.resultado).__observaciones,
+        'Muestra revisada por bioanalista.'
     );
 });

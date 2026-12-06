@@ -27,6 +27,7 @@ const {
     asegurarPerfilVeinte,
     asegurarPerfilFebril,
     asegurarParametrosHematologia,
+    asegurarParametrosQuimicaPerfilVeinte,
     asegurarParametrosUroanalisis,
     asegurarParametrosHeces,
     asegurarParametrosHecesSeriado
@@ -954,6 +955,7 @@ function inicializarCatalogoExamenes(db, raizProyecto) {
     asegurarPerfilPrenatal(db, raizProyecto);
     asegurarPerfilPediatrico(db, raizProyecto);
     asegurarPerfilReumatoide(db, raizProyecto);
+    asegurarParametrosQuimicaPerfilVeinte(db, raizProyecto);
     asegurarPerfilVeinte(db, raizProyecto);
     asegurarPerfilFebril(db, raizProyecto);
     const parametrosUroanalisis = asegurarParametrosUroanalisis(db, raizProyecto);

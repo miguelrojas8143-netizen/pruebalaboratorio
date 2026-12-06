@@ -215,7 +215,8 @@
         'bilirrubina_total_fraccionada',
         'psa_total_fraccionada',
         'dengue_igm_igg',
-        'toxoplasmosis_igm_igg'
+        'toxoplasmosis_igm_igg',
+        'quimica_sanguinea_perfil_veinte'
     ];
 
     window.esExamenNormalCompuesto = function(examenId) {

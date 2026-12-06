@@ -148,6 +148,19 @@
             if (tienePerfilPreoperatorio || tieneGrupoPreoperatorioAnterior) {
                 window.examenesOrden = migrarExamenesBioquimicaPreoperatoria(window.examenesOrden);
             }
+            if (paciente.perfiles.indexOf('perfil_veinte') !== -1) {
+                var catalogoPerfilVeinte = window.obtenerCatalogo();
+                var catalogoPerfilVeinteMap = {};
+                catalogoPerfilVeinte.forEach(function(examen) { catalogoPerfilVeinteMap[examen.id] = examen; });
+                window.examenesOrden = window.PerfilVeinteQuimica.agrupar(
+                    window.examenesOrden,
+                    function(id) {
+                        var datos = catalogoPerfilVeinteMap[id];
+                        return datos ? window.crearExamenDesdeCatalogo(datos) : null;
+                    },
+                    true
+                );
+            }
             var catalogoActual = window.obtenerCatalogo();
             window.examenesOrden.forEach(function(examen) {
                 var catalogoExamen = catalogoActual.find(function(item) { return item.id === examen.id; });
@@ -825,6 +838,14 @@
                 }
                 return e;
             }).concat(nuevos);
+            window.examenesOrden = window.PerfilVeinteQuimica.agrupar(
+                window.examenesOrden,
+                function(id) {
+                    var datos = catalogoMap[id];
+                    return datos ? window.crearExamenDesdeCatalogo(datos) : null;
+                },
+                examenId === 'perfil_veinte'
+            );
             if (examenId === 'perfil_reumatoide') {
                 window.PerfilReumatoide.aplicarConfiguracion(window.examenesOrden, window.pacienteActivo);
             }

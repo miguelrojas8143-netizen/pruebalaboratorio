@@ -70,6 +70,23 @@ window.App.examenesDetallados.bioquimica_preoperatoria = {
         { id: 'tiempo_tromboplastina', nombre: 'Tiempo Parcial de Tromboplastina (T.P.T.)', unidad: 'seg', refMin: 25, refMax: 35, grupo: 'Coagulación' }
     ]
 };
+window.App.examenesDetallados.quimica_sanguinea_perfil_veinte = {
+    nombre: 'Química Sanguínea',
+    items: [
+        { id: 'trigliceridos', nombre: 'Triglicéridos', unidad: 'mg/dL', refMin: 0, refMax: 160, grupo: 'Triglicéridos' },
+        { id: 'colesterol_total', nombre: 'Colesterol Total', unidad: 'mg/dL', refMin: 0, refMax: 200, grupo: 'Colesterol Total y Fraccionado' },
+        { id: 'colesterol_hdl', nombre: 'Colesterol HDL', unidad: 'mg/dL', refMin: 40, refMax: 60, grupo: 'Colesterol Total y Fraccionado' },
+        { id: 'colesterol_ldl', nombre: 'Colesterol LDL', unidad: 'mg/dL', refMin: 0, refMax: 120, grupo: 'Colesterol Total y Fraccionado' },
+        { id: 'glicemia_basal', nombre: 'Glicemia', unidad: 'mg/dL', refMin: 70, refMax: 100, grupo: 'Glicemia' },
+        { id: 'calcio', nombre: 'Calcio', unidad: 'mg/dL', refMin: 8.5, refMax: 10.5, grupo: 'Calcio - Fósforo' },
+        { id: 'fosforo', nombre: 'Fósforo', unidad: 'mg/dL', refMin: 2.9, refMax: 4.7, grupo: 'Calcio - Fósforo' },
+        { id: 'acido_urico', nombre: 'Ácido Úrico', unidad: 'mg/dL', refMin: 3.5, refMax: 6.5, grupo: 'Ácido Úrico' },
+        { id: 'creatinina', nombre: 'Creatinina', unidad: 'mg/dL', refMin: 0.6, refMax: 1.2, grupo: 'Creatinina' },
+        { id: 'urea', nombre: 'Urea', unidad: 'mg/dL', refMin: 15, refMax: 40, grupo: 'Urea' },
+        { id: 'tgo', nombre: 'TGO', unidad: 'U/L', refMin: 5, refMax: 40, grupo: 'TGO y TGP' },
+        { id: 'tgp', nombre: 'TGP', unidad: 'U/L', refMin: 7, refMax: 56, grupo: 'TGO y TGP' }
+    ]
+};
 window.App.examenesDetallados.toxoplasmosis_igm_igg = {
     nombre: 'Toxoplasmosis (IgG/IgM)',
     items: [

@@ -2127,6 +2127,8 @@ body.notification-modal-open {
 }
 
 #modalItemsExamen.modal-editor-toxoplasmosis .modal-body {
+    max-height: calc(100vh - 12rem);
+    overflow-y: auto;
     padding: 0.45rem 0.65rem;
 }
 
@@ -2156,14 +2158,6 @@ body.notification-modal-open {
 #modalItemsExamen.modal-editor-toxoplasmosis .items-detallados-toxoplasmosis .item-referencia {
     display: block;
     margin-top: 0.2rem;
-}
-
-#modalItemsExamen.modal-editor-toxoplasmosis .toxoplasmosis-interpretacion {
-    width: 100%;
-    font-size: 0.82rem;
-    background: #eef1f5;
-    border: 0;
-    color: #212529;
 }
 
 #modalItemsExamen.modal-editor-helicobacter .modal-dialog {
