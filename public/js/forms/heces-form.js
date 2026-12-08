@@ -21,8 +21,8 @@
         { id: 'mocoFecal', nombre: 'Moco', tipo: 'seleccion_unica', opciones: ['Presente', 'Ausente'], refTexto: 'Ausente', grupo: 'Examen Macroscópico' },
         { id: 'sangreHeces', nombre: 'Sangre', tipo: 'seleccion_unica', opciones: ['Presente', 'Ausente'], refTexto: 'Ausente', grupo: 'Examen Macroscópico' },
         { id: 'reaccion', nombre: 'Reacción', tipo: 'seleccion_unica', opciones: ['Ácida', 'Alcalina', 'Neutra'], grupo: 'Examen Macroscópico' },
-        { id: 'eritrocitosHeces', nombre: 'Eritrocitos', tipo: 'numerico', unidad: 'xcpo', refTexto: '0 xcpo', grupo: 'Examen Microscópico' },
-        { id: 'leucocitosHeces', nombre: 'Leucocitos', tipo: 'numerico', unidad: 'xcpo', refTexto: '0 xcpo', grupo: 'Examen Microscópico' },
+        { id: 'eritrocitosHeces', nombre: 'Eritrocitos', tipo: 'texto', unidad: 'xcpo', refTexto: '0 xcpo', grupo: 'Examen Microscópico' },
+        { id: 'leucocitosHeces', nombre: 'Leucocitos', tipo: 'texto', unidad: 'xcpo', refTexto: '0 xcpo', grupo: 'Examen Microscópico' },
         { id: 'helmintos', nombre: 'Helmintos', tipo: 'seleccion_unica', opciones: ['Presente', 'Ausente'], refTexto: 'Ausente', grupo: 'Examen Microscópico' },
         { id: 'protozoarios', nombre: 'Protozoarios', tipo: 'seleccion_unica', opciones: ['Presente', 'Ausente'], refTexto: 'Ausente', grupo: 'Examen Microscópico' },
         { id: 'otrosHeces', nombre: 'Otros', tipo: 'texto', placeholder: 'Blastocystis spp', grupo: 'Examen Microscópico' }

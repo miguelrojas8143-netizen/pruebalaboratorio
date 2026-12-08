@@ -486,6 +486,54 @@
         return window.examenTieneResultados(examen);
     }
 
+    function agruparExamenesOrden(examenes) {
+        var cantidadPorCategoria = Object.create(null);
+        examenes.forEach(function(examen) {
+            if (examen.grupoPerfil) return;
+            var categoria = examen.area || examen.categoria;
+            if (categoria) {
+                var nombreCategoria = String(categoria);
+                cantidadPorCategoria[nombreCategoria] = (cantidadPorCategoria[nombreCategoria] || 0) + 1;
+            }
+        });
+
+        var grupos = [];
+        var gruposPorClave = Object.create(null);
+        examenes.forEach(function(examen, indice) {
+            var grupo;
+            if (examen.grupoPerfil) {
+                var nombrePerfil = String(examen.grupoPerfil);
+                grupo = {
+                    clave: 'perfil:' + nombrePerfil,
+                    nombre: nombrePerfil
+                };
+            } else {
+                var categoria = examen.area || examen.categoria;
+                var nombreCategoria = categoria ? String(categoria) : '';
+                if (nombreCategoria && cantidadPorCategoria[nombreCategoria] > 1) {
+                    grupo = {
+                        clave: 'categoria:' + nombreCategoria,
+                        nombre: nombreCategoria
+                    };
+                } else {
+                    grupo = {
+                        clave: 'examen:' + String(examen.id || examen.examen_id || indice) + ':' + indice,
+                        nombre: String(examen.nombre || examen.id || examen.examen_id || 'Examen sin nombre')
+                    };
+                }
+            }
+
+            var grupoExistente = gruposPorClave[grupo.clave];
+            if (!grupoExistente) {
+                grupo.examenes = [];
+                grupoExistente = gruposPorClave[grupo.clave] = grupo;
+                grupos.push(grupoExistente);
+            }
+            grupoExistente.examenes.push(examen);
+        });
+        return grupos;
+    }
+
     var gruposExamenesExpandidos = new Set();
     function renderizarTablaExamenes() {
         var tbody = document.getElementById('tablaExamenes');
@@ -514,33 +562,60 @@
             tbody.innerHTML = '<tr id="filaVaciaExamenes"><td colspan="5" class="sin-examenes"><i class="bi bi-inbox display-4"></i><p class="mt-2">No hay exámenes agregados. Use el selector de la izquierda.</p></td></tr>';
             return;
         }
+        if (tieneTipoSanguineoCompleto) {
+            window.examenesOrden.forEach(function(examen) {
+                if (examen.id === 'grupo_sanguineo_abo' || examen.id === 'tipo_sanguineo_completo') {
+                    examen.grupoPerfil = 'Grupo Sanguíneo y Factor Rh';
+                }
+            });
+        }
+        var examenesVisibles = window.examenesOrden.filter(function(examen) {
+            return !(tieneTipoSanguineoCompleto && examen.id === 'factor_rh');
+        });
+        var elementosRenderizado = [];
+        agruparExamenesOrden(examenesVisibles).forEach(function(grupo, idGrupo) {
+            grupo.examenes.forEach(function(examen) {
+                elementosRenderizado.push({
+                    examen: examen,
+                    grupo: grupo,
+                    idGrupo: idGrupo
+                });
+            });
+        });
         var grupoAnterior = null;
-        var grupoId = 0;
         var gruposPresentes = new Set();
-        window.examenesOrden.forEach(function(examen, index) {
-            if (tieneTipoSanguineoCompleto && examen.id === 'factor_rh') return;
-            if (tieneTipoSanguineoCompleto &&
-                (examen.id === 'grupo_sanguineo_abo' || examen.id === 'tipo_sanguineo_completo')) {
-                examen.grupoPerfil = 'Grupo Sanguíneo y Factor Rh';
-            }
-            var grupoActual = examen.grupoPerfil || 'Exámenes individuales';
-            if (grupoActual !== grupoAnterior) {
-                gruposPresentes.add(grupoActual);
+        elementosRenderizado.forEach(function(elemento) {
+            var examen = elemento.examen;
+            var grupoActual = elemento.grupo;
+            if (grupoActual.clave !== grupoAnterior) {
+                gruposPresentes.add(grupoActual.clave);
                 var filaGrupo = document.createElement('tr');
-                var expandido = gruposExamenesExpandidos.has(grupoActual);
+                var expandido = gruposExamenesExpandidos.has(grupoActual.clave);
                 filaGrupo.className = 'grupo-examen-row' + (expandido ? '' : ' grupo-colapsado');
-                filaGrupo.setAttribute('data-grupo-id', grupoId);
-                filaGrupo.setAttribute('data-grupo-nombre', grupoActual);
-                filaGrupo.innerHTML = '<td colspan="5" class="grupo-header-clickable"><i class="bi bi-chevron-right me-2 grupo-toggle-icon"></i>' + grupoActual + '<span class="badge bg-secondary ms-2">' + window.examenesOrden.filter(function(e) { return (e.grupoPerfil || 'Exámenes individuales') === grupoActual && !(tieneTipoSanguineoCompleto && e.id === 'factor_rh'); }).length + '</span></td>';
-                filaGrupo.setAttribute('onclick', 'window.toggleGrupoExamen(' + grupoId + ')');
+                filaGrupo.setAttribute('data-grupo-id', elemento.idGrupo);
+                filaGrupo.setAttribute('data-grupo-nombre', grupoActual.clave);
+                var celdaGrupo = document.createElement('td');
+                celdaGrupo.colSpan = 5;
+                celdaGrupo.className = 'grupo-header-clickable';
+                var iconoGrupo = document.createElement('i');
+                iconoGrupo.className = 'bi bi-chevron-right me-2 grupo-toggle-icon';
+                var nombreGrupo = document.createElement('span');
+                nombreGrupo.textContent = grupoActual.nombre;
+                var contadorGrupo = document.createElement('span');
+                contadorGrupo.className = 'badge bg-secondary ms-2';
+                contadorGrupo.textContent = String(grupoActual.examenes.length);
+                celdaGrupo.appendChild(iconoGrupo);
+                celdaGrupo.appendChild(nombreGrupo);
+                celdaGrupo.appendChild(contadorGrupo);
+                filaGrupo.appendChild(celdaGrupo);
+                filaGrupo.setAttribute('onclick', 'window.toggleGrupoExamen(' + elemento.idGrupo + ')');
                 tbody.appendChild(filaGrupo);
-                grupoAnterior = grupoActual;
-                grupoId++;
+                grupoAnterior = grupoActual.clave;
             }
             var fila = document.createElement('tr');
-            fila.className = 'examen-row' + (gruposExamenesExpandidos.has(grupoActual) ? '' : ' d-none');
+            fila.className = 'examen-row' + (gruposExamenesExpandidos.has(grupoActual.clave) ? '' : ' d-none');
             fila.setAttribute('data-examen-id', examen.id);
-            fila.setAttribute('data-grupo-id', grupoId - 1);
+            fila.setAttribute('data-grupo-id', elemento.idGrupo);
             if (esFormularioHeces(examen)) {
                 examen.tipoFormulario = 'heces';
                 examen.tipo = 'heces';
@@ -1536,6 +1611,8 @@
     }
 
     window.renderizarTablaExamenes = renderizarTablaExamenes;
+
+    window.agruparExamenesOrden = agruparExamenesOrden;
 
     window.crearExamenDesdeCatalogo = crearExamenDesdeCatalogo;
 

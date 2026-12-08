@@ -166,8 +166,8 @@ window.App.examenesDetallados.examen_heces_seriado = {
         { id: 'mocoFecal', nombre: 'Moco', area: 'Coproanálisis', unidad: '', tipo: 'seleccion_unica', opciones: ['Presente', 'Ausente'], refTexto: 'Ausente', grupo: 'Examen Macroscópico' },
         { id: 'sangreHeces', nombre: 'Sangre', area: 'Coproanálisis', unidad: '', tipo: 'seleccion_unica', opciones: ['Presente', 'Ausente'], refTexto: 'Ausente', grupo: 'Examen Macroscópico' },
         { id: 'reaccion', nombre: 'Reacción', area: 'Coproanálisis', unidad: '', tipo: 'seleccion_unica', opciones: ['Ácida', 'Alcalina', 'Neutra'], grupo: 'Examen Macroscópico' },
-        { id: 'eritrocitosHeces', nombre: 'Eritrocitos', area: 'Coproanálisis', unidad: '', tipo: 'numerico', refTexto: '0 xcpo', grupo: 'Examen Microscópico' },
-        { id: 'leucocitosHeces', nombre: 'Leucocitos', area: 'Coproanálisis', unidad: '', tipo: 'numerico', refTexto: '0 xcpo', grupo: 'Examen Microscópico' },
+        { id: 'eritrocitosHeces', nombre: 'Eritrocitos', area: 'Coproanálisis', unidad: '', tipo: 'texto', refTexto: '0 xcpo', grupo: 'Examen Microscópico' },
+        { id: 'leucocitosHeces', nombre: 'Leucocitos', area: 'Coproanálisis', unidad: '', tipo: 'texto', refTexto: '0 xcpo', grupo: 'Examen Microscópico' },
         { id: 'helmintos', nombre: 'Helmintos', area: 'Coproanálisis', unidad: '', tipo: 'seleccion_unica', opciones: ['Presente', 'Ausente'], refTexto: 'Ausente', grupo: 'Examen Microscópico' },
         { id: 'protozoarios', nombre: 'Protozoarios', area: 'Coproanálisis', unidad: '', tipo: 'seleccion_unica', opciones: ['Presente', 'Ausente'], refTexto: 'Ausente', grupo: 'Examen Microscópico' },
         { id: 'otrosHeces', nombre: 'Otros', area: 'Coproanálisis', unidad: '', tipo: 'texto', grupo: 'Examen Microscópico' }
@@ -205,8 +205,8 @@ window.App.examenesDetallados.examen_heces = {
         { id: 'mocoFecal', nombre: 'Moco', area: 'Coproanálisis', unidad: '', tipo: 'seleccion_unica', opciones: ['Presente', 'Ausente'], refTexto: 'Ausente', grupo: 'Examen Macroscópico' },
         { id: 'sangreHeces', nombre: 'Sangre', area: 'Coproanálisis', unidad: '', tipo: 'seleccion_unica', opciones: ['Presente', 'Ausente'], refTexto: 'Ausente', grupo: 'Examen Macroscópico' },
         { id: 'reaccion', nombre: 'Reacción', area: 'Coproanálisis', unidad: '', tipo: 'seleccion_unica', opciones: ['Ácida', 'Alcalina', 'Neutra'], grupo: 'Examen Macroscópico' },
-        { id: 'eritrocitosHeces', nombre: 'Eritrocitos', area: 'Coproanálisis', unidad: '', tipo: 'numerico', refTexto: '0 xcpo', grupo: 'Examen Microscópico' },
-        { id: 'leucocitosHeces', nombre: 'Leucocitos', area: 'Coproanálisis', unidad: '', tipo: 'numerico', refTexto: '0 xcpo', grupo: 'Examen Microscópico' },
+        { id: 'eritrocitosHeces', nombre: 'Eritrocitos', area: 'Coproanálisis', unidad: '', tipo: 'texto', refTexto: '0 xcpo', grupo: 'Examen Microscópico' },
+        { id: 'leucocitosHeces', nombre: 'Leucocitos', area: 'Coproanálisis', unidad: '', tipo: 'texto', refTexto: '0 xcpo', grupo: 'Examen Microscópico' },
         { id: 'helmintos', nombre: 'Helmintos', area: 'Coproanálisis', unidad: '', tipo: 'seleccion_unica', opciones: ['Presente', 'Ausente'], refTexto: 'Ausente', grupo: 'Examen Microscópico' },
         { id: 'protozoarios', nombre: 'Protozoarios', area: 'Coproanálisis', unidad: '', tipo: 'seleccion_unica', opciones: ['Presente', 'Ausente'], refTexto: 'Ausente', grupo: 'Examen Microscópico' },
         { id: 'otrosHeces', nombre: 'Otros', area: 'Coproanálisis', unidad: '', tipo: 'texto', grupo: 'Examen Microscópico' }

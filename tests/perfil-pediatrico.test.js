@@ -44,7 +44,10 @@ test('Perfil Pediátrico contiene los exámenes de la imagen', () => {
 
 test('Grupo sanguíneo se muestra una sola vez y fuera de Hematología', () => {
     const orden = fs.readFileSync(path.join(ROOT, 'public/js/orden.js'), 'utf8');
-    assert.match(orden, /tieneTipoSanguineoCompleto && examen\.id === 'factor_rh'\) return/);
+    assert.match(
+        orden,
+        /var examenesVisibles = window\.examenesOrden\.filter\(function\(examen\) \{\s*return !\(tieneTipoSanguineoCompleto && examen\.id === 'factor_rh'\);/
+    );
     assert.match(orden, /examen\.grupoPerfil = 'Grupo Sanguíneo y Factor Rh'/);
 
     const perfiles = fs.readFileSync(path.join(ROOT, 'public/js/perfiles.js'), 'utf8');
