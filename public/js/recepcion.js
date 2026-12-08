@@ -235,6 +235,41 @@
                 return;
             }
 
+            if (fechaNac) {
+                var partes = fechaNac.split('/');
+                if (partes.length !== 3) {
+                    mostrarNotificacion('La fecha de nacimiento no es válida.', 'danger');
+                    var inputFecha0 = document.getElementById('fechaNac');
+                    if (inputFecha0) { inputFecha0.value = ''; inputFecha0.focus(); }
+                    return;
+                }
+                var dia = parseInt(partes[0], 10);
+                var mes = parseInt(partes[1], 10);
+                var anio = parseInt(partes[2], 10);
+                if (isNaN(dia) || isNaN(mes) || isNaN(anio) || mes < 1 || mes > 12) {
+                    mostrarNotificacion('La fecha de nacimiento no es válida.', 'danger');
+                    var inputFecha = document.getElementById('fechaNac');
+                    if (inputFecha) { inputFecha.value = ''; inputFecha.focus(); }
+                    return;
+                }
+                var diasMes = new Date(anio, mes, 0).getDate();
+                if (dia < 1 || dia > diasMes) {
+                    mostrarNotificacion('La fecha de nacimiento no es válida.', 'danger');
+                    var inputFecha2 = document.getElementById('fechaNac');
+                    if (inputFecha2) { inputFecha2.value = ''; inputFecha2.focus(); }
+                    return;
+                }
+                var fechaNacDate = new Date(anio, mes - 1, dia);
+                var hoy = new Date();
+                hoy.setHours(0,0,0,0);
+                if (fechaNacDate > hoy) {
+                    mostrarNotificacion('La fecha de nacimiento no es válida.', 'danger');
+                    var inputFecha3 = document.getElementById('fechaNac');
+                    if (inputFecha3) { inputFecha3.value = ''; inputFecha3.focus(); }
+                    return;
+                }
+            }
+
             var edad = parseInt(edadVal, 10);
             if (!edad || isNaN(edad)) {
                 edad = window.calcularEdad(fechaNac);
