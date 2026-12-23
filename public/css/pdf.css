@@ -304,6 +304,41 @@
     word-wrap: break-word;
 }
 
+.reporte-tabla .tabla-hematologia-completa {
+    table-layout: fixed;
+}
+
+.reporte-tabla .tabla-hematologia-completa th:nth-child(1),
+.reporte-tabla .tabla-hematologia-completa td:nth-child(1) {
+    width: 30%;
+}
+
+.reporte-tabla .tabla-hematologia-completa th:nth-child(2),
+.reporte-tabla .tabla-hematologia-completa td:nth-child(2) {
+    width: 18%;
+}
+
+.reporte-tabla .tabla-hematologia-completa td:nth-child(2) {
+    min-width: 0;
+    max-width: none;
+    white-space: nowrap;
+}
+
+.reporte-tabla .tabla-hematologia-completa th:nth-child(3),
+.reporte-tabla .tabla-hematologia-completa td:nth-child(3) {
+    width: 12%;
+}
+
+.reporte-tabla .tabla-hematologia-completa th:nth-child(4),
+.reporte-tabla .tabla-hematologia-completa td:nth-child(4) {
+    width: 40%;
+}
+
+.reporte-tabla .reporte-observaciones-fila td {
+    font-weight: 400;
+    white-space: pre-wrap;
+}
+
 .resultado-alto-texto {
     color: #000;
     font-weight: bold;

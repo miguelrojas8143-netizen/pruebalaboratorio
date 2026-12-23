@@ -292,6 +292,7 @@
                 ((examen.refMin !== undefined && examen.refMax !== undefined && (examen.refMin || examen.refMax))
                     ? examen.refMin + ' - ' + examen.refMax : '-');
         return {
+            id: examen.id,
             // `valorImprimible` sustituye nombre y resultado: un examen sin
             // catalogar nunca imprime `undefined` ni su JSON crudo.
             nombre: valorImprimible(examen.nombre || examen.id),
@@ -301,6 +302,7 @@
             indicadorExtremo: r.indicadorExtremo,
             unidad: examen.id === 'relacion_ag' ? '' : valorImprimible(examen.unidad),
             refTexto: formatearReferencia(valorImprimible(refTexto), examen.unidad),
+            observaciones: String(examen.observaciones || '').trim(),
             esSecrecionVaginal: examen.area === 'Secreción Vaginal'
         };
     }
@@ -393,7 +395,9 @@
                     id: item.id,
                     nombre: item.nombre,
                     area: item.area || examen.area || 'General',
-                    unidad: item.unidad || '',
+                    unidad: detalleId === 'hematologia_completa' && item.id === 'globulos_rojos'
+                        ? 'x10⁶/µL'
+                        : (item.unidad || ''),
                     refMin: item.refMin,
                     refMax: item.refMax,
                     refTexto: referenciasGuardadas[item.id] !== undefined
@@ -599,6 +603,9 @@
         });
         var examenAntigenosFebriles = examenes.find(esExamenAntigenosFebriles);
         var antigenosFebriles = filasAntigenosFebriles(examenAntigenosFebriles);
+        var antigenosFebrilesObservaciones = examenAntigenosFebriles
+            ? String(examenAntigenosFebriles.observaciones || '').trim()
+            : '';
         var examenHematologia = examenes.find(function(e) {
             return e.id === 'hematologia_completa';
         });
@@ -884,7 +891,8 @@
             !!cultivoSecreciones ||
             !!quimicaSanguineaObservaciones ||
             (examenesAb && window.tieneDatosAntibiograma(examenesAb)) ||
-            antigenosFebriles.length > 0;
+            antigenosFebriles.length > 0 ||
+            !!antigenosFebrilesObservaciones;
 
         return {
             header: header,
@@ -908,6 +916,7 @@
             tipoSanguineo: tipoSanguineo,
             antibiograma: antibiograma,
             antigenosFebriles: antigenosFebriles,
+            antigenosFebrilesObservaciones: antigenosFebrilesObservaciones,
             refAdaptadas: refAdaptadas,
             categoriaRef: categoriaRef,
             hayResultados: hayResultados
@@ -917,8 +926,12 @@
     /* ---------- Renderers para pantalla (Bootstrap) ---------- */
     function renderTablaDom(rows) {
         var esSecrecionVaginal = rows.length > 0 && rows[0].esSecrecionVaginal;
+        var esHematologiaCompleta = rows.some(function(row) {
+            return row.id === 'globulos_rojos';
+        });
         
-        var headers = '<tr><th width="35%">Parámetro</th>';
+        var anchoParametro = esHematologiaCompleta ? 30 : 35;
+        var headers = '<tr><th width="' + anchoParametro + '%">Parámetro</th>';
         
         if (esSecrecionVaginal) {
             headers += '<th width="65%">Resultado</th>';
@@ -931,6 +944,8 @@
             if (tieneTrigliceridos) {
                 // For Perfil Veinte, use compact headers
                 headers += '<th width="20%">Triglicéridos</th><th width="15%">Unidad</th><th width="30%">Valores de Referencia</th>';
+            } else if (esHematologiaCompleta) {
+                headers += '<th width="18%">Resultado</th><th width="12%">Unidad</th><th width="40%">Valores de Referencia</th>';
             } else {
                 // Default headers for other areas
                 headers += '<th width="20%">Resultado</th><th width="15%">Unidad</th><th width="30%">Valores de Referencia</th>';
@@ -938,7 +953,8 @@
         }
         
         headers += '</tr>';
-        var html = '<div class="table-responsive"><table class="table table-bordered"><thead>' + headers + '</thead><tbody>';
+        var claseTabla = esHematologiaCompleta ? ' tabla-hematologia-completa' : '';
+        var html = '<div class="table-responsive"><table class="table table-bordered' + claseTabla + '"><thead>' + headers + '</thead><tbody>';
 
         rows.forEach(function(row) {
             var indicadorHtml = row.indicador === 'alto'
@@ -961,6 +977,11 @@
                 } else {
                     html += '<tr><td class="fw-semibold">' + nombre + '</td><td class="' + clase + '">' + indicadorHtml + texto + '</td><td class="text-muted">' + unidad + '</td><td>' + referenciaHtml(refTexto) + '</td></tr>';
                 }
+            }
+            if (row.observaciones) {
+                html += '<tr class="reporte-observaciones-fila"><td colspan="' +
+                    (esSecrecionVaginal ? 2 : 4) + '"><strong>Observaciones:</strong> ' +
+                    escapeHtml(row.observaciones) + '</td></tr>';
             }
         });
 
@@ -1220,18 +1241,24 @@
         return html + '</section>';
     }
 
-    function renderAntigenosFebrilesDom(filas) {
-        if (!filas || !filas.length) return '';
-        var html = '<div class="pdf-bloque"><h6 class="reporte-area-titulo">Antígenos Febriles (Widal)</h6>' +
-            '<div class="pdf-resultado-wrapper"><table class="pdf-reporte-tabla table table-bordered table-sm">' +
-            '<thead><tr><th width="40%">Nombre del Antígeno</th><th width="25%">Resultado</th>' +
-            '<th width="35%">Valor de Referencia</th></tr></thead><tbody>';
-        filas.forEach(function(fila) {
-            html += '<tr><td class="fw-semibold">' + escapeHtml(fila.nombre) + '</td>' +
-                '<td>' + escapeHtml(fila.resultado) + '</td>' +
-                '<td>' + escapeHtml(fila.referencia) + '</td></tr>';
-        });
-        return html + '</tbody></table></div></div>';
+    function renderAntigenosFebrilesDom(filas, observaciones) {
+        filas = filas || [];
+        observaciones = String(observaciones || '').trim();
+        if (!filas.length && !observaciones) return '';
+        var html = '<div class="pdf-bloque"><h6 class="reporte-area-titulo">Antígenos Febriles (Widal)</h6>';
+        if (filas.length) {
+            html += '<div class="pdf-resultado-wrapper"><table class="pdf-reporte-tabla table table-bordered table-sm">' +
+                '<thead><tr><th width="40%">Nombre del Antígeno</th><th width="25%">Resultado</th>' +
+                '<th width="35%">Valor de Referencia</th></tr></thead><tbody>';
+            filas.forEach(function(fila) {
+                html += '<tr><td class="fw-semibold">' + escapeHtml(fila.nombre) + '</td>' +
+                    '<td>' + escapeHtml(fila.resultado) + '</td>' +
+                    '<td>' + escapeHtml(fila.referencia) + '</td></tr>';
+            });
+            html += '</tbody></table></div>';
+        }
+        if (observaciones) html += renderObservacionesBioanalista(observaciones);
+        return html + '</div>';
     }
 
     function renderAntibiogramaDom(ab) {
@@ -1331,10 +1358,13 @@
             contenedor.appendChild(tipoSanguineo);
         }
 
-        if (contenedor && payload.antigenosFebriles.length) {
+        if (contenedor && (payload.antigenosFebriles.length || payload.antigenosFebrilesObservaciones)) {
             var antigenos = document.createElement('div');
             antigenos.className = 'reporte-area-grupo';
-            antigenos.innerHTML = renderAntigenosFebrilesDom(payload.antigenosFebriles);
+            antigenos.innerHTML = renderAntigenosFebrilesDom(
+                payload.antigenosFebriles,
+                payload.antigenosFebrilesObservaciones
+            );
             contenedor.appendChild(antigenos);
         }
 
@@ -1726,9 +1756,51 @@
             return opciones.startY || 56;
         }
 
-        function textoCelda(valor, columna) {
+        function textoCelda(valor, columna, preservarTextoLiteral) {
             var valorTexto = valor === null || valor === undefined || String(valor).trim() === '' ? '-' : valor;
-            return doc.splitTextToSize(textoPlano(valorTexto), columna.ancho - 3);
+            return doc.splitTextToSize(
+                preservarTextoLiteral ? String(valorTexto) : textoPlano(valorTexto),
+                columna.ancho - 3
+            );
+        }
+
+        function escribirTextoConExponentes(texto, x, y) {
+            var lineas = Array.isArray(texto) ? texto : [texto];
+            var patronExponente = /x10([³⁶])/g;
+            var contieneExponentes = lineas.some(function(linea) {
+                return patronExponente.test(linea);
+            });
+            patronExponente.lastIndex = 0;
+            if (!contieneExponentes) {
+                doc.text(texto, x, y, { lineHeightFactor: 0.9 });
+                return;
+            }
+
+            var tamanoBase = 7.5;
+            var tamanoExponente = tamanoBase * 0.7;
+            var altoLinea = tamanoBase * 25.4 / 72 * 0.9;
+            lineas.forEach(function(linea, indiceLinea) {
+                var posicion = 0;
+                var posicionX = x;
+                var posicionY = y + indiceLinea * altoLinea;
+                var coincidencia;
+                patronExponente.lastIndex = 0;
+                while ((coincidencia = patronExponente.exec(linea)) !== null) {
+                    var prefijo = linea.slice(posicion, coincidencia.index + 3);
+                    if (prefijo) {
+                        doc.text(prefijo, posicionX, posicionY);
+                        posicionX += doc.getTextWidth(prefijo);
+                    }
+                    doc.setFontSize(tamanoExponente);
+                    var exponente = coincidencia[1] === '³' ? '3' : '6';
+                    doc.text(exponente, posicionX, posicionY - 0.8);
+                    posicionX += doc.getTextWidth(exponente);
+                    doc.setFontSize(tamanoBase);
+                    posicion = patronExponente.lastIndex;
+                }
+                var sufijo = linea.slice(posicion);
+                if (sufijo) doc.text(sufijo, posicionX, posicionY);
+            });
         }
 
         function escribirEncabezados() {
@@ -1747,12 +1819,13 @@
         }
 
         function prepararFila(resultado) {
-            var tieneIndicador = resultado.indicador === 'alto' || resultado.indicador === 'bajo' || resultado.indicadorExtremo === 'VE';
-            var columnaResultado = tieneIndicador
-                ? { x: columnas.resultado.x + 4, ancho: columnas.resultado.ancho - 4 }
-                : columnas.resultado;
+            var anchoColumnaIndicador = 6;
+            var columnaResultado = {
+                x: columnas.resultado.x + anchoColumnaIndicador,
+                ancho: columnas.resultado.ancho - anchoColumnaIndicador
+            };
             var nombre = textoCelda(resultado.nombre || 'Examen', columnas.prueba);
-            var valor = textoCelda(resultado.resultado, columnaResultado);
+            var valor = textoCelda(resultado.resultado, columnaResultado, resultado.resultadoLiteral);
             var referencia = textoCelda(resultado.referencia, columnas.referencia);
             return {
                 nombre: nombre,
@@ -1782,7 +1855,8 @@ function escribirFila(resultado) {
             dibujarIndicadorDireccion(doc, resultado.indicador, columnas.resultado.x, y);
         }
         if (resultado.indicadorExtremo === 'VE') {
-            var veX = columnas.resultado.x + (resultado.indicador === 'alto' || resultado.indicador === 'bajo' ? 4 : 0);
+            var veX = columnas.resultado.x +
+                (resultado.indicador === 'alto' || resultado.indicador === 'bajo' ? 2.5 : 1.5);
             doc.setFontSize(6);
             doc.setTextColor(220, 53, 69);
             doc.setFont('helvetica', 'bold');
@@ -1790,9 +1864,9 @@ function escribirFila(resultado) {
             doc.setFont('helvetica', 'normal');
             doc.setTextColor(25, 25, 25);
         }
-        doc.text(fila.nombre, columnas.prueba.x, y, { lineHeightFactor: 0.9 });
-        doc.text(fila.valor, fila.columnaResultado.x, y, { lineHeightFactor: 0.9 });
-        doc.text(fila.referencia, columnas.referencia.x, y, { lineHeightFactor: 0.9 });
+        escribirTextoConExponentes(fila.nombre, columnas.prueba.x, y);
+        escribirTextoConExponentes(fila.valor, fila.columnaResultado.x, y);
+        escribirTextoConExponentes(fila.referencia, columnas.referencia.x, y);
         y += alto;
     }
 
@@ -2536,11 +2610,14 @@ function escribirFila(resultado) {
                         var resultado = row.unidad && row.unidad !== '-'
                             ? row.texto + ' ' + row.unidad
                             : row.texto;
+                        var observaciones = String(row.observaciones || '').trim();
+                        if (observaciones) resultado += '\nObservaciones: ' + observaciones;
                         return {
                             nombre: tipoToxoplasmosis ? 'Toxoplasmosis' : row.nombre,
                             resultado: tipoToxoplasmosis
                                 ? 'Ig' + tipoToxoplasmosis[1].slice(-1).toUpperCase() + ' ' + resultado
                                 : resultado,
+                            resultadoLiteral: !!observaciones,
                             referencia: formatearReferencia(row.refTexto, row.unidad),
                             indicador: row.indicador
                         };
@@ -2548,11 +2625,14 @@ function escribirFila(resultado) {
                     var esToxoplasmosis = filasPdf.some(function(fila) {
                         return fila.nombre === 'Toxoplasmosis' && /^Ig[GM]\s/.test(fila.resultado);
                     });
+                    var esHematologiaCompleta = sub.rows.some(function(row) {
+                        return row.id === 'globulos_rojos';
+                    });
                     y = agregarResultadosTexto(doc, tituloSeccion, filasPdf, {
                         y: y,
                         didDrawPage: encabezadoPagina,
                         startY: yDespuesEncabezado,
-                        referenciasAnchas: seccion.nombre === 'Perfiles' || esToxoplasmosis
+                        referenciasAnchas: seccion.nombre === 'Perfiles' || esToxoplasmosis || esHematologiaCompleta
                     });
                     var contieneToxoplasmosis = sub.rows.some(function(row) {
                         return /^Toxoplasmosis\s*\(?\s*Ig[GM]\s*\)?$/i.test(String(row.nombre || ''));

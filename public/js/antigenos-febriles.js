@@ -99,6 +99,8 @@
         examenEditandoId = examen.id;
         cuerpo.replaceChildren();
         (filas.length ? filas : [{}]).forEach(agregarFilaAntigeno);
+        var observaciones = document.getElementById('antigenosFebrilesObservaciones');
+        if (observaciones) observaciones.value = examen.observaciones || '';
         formulario.style.display = 'block';
         formulario.scrollIntoView({ behavior: 'smooth', block: 'center' });
         var primerCampo = cuerpo.querySelector('.antigeno-febril-nombre');
@@ -141,6 +143,10 @@
             return;
         }
 
+        var campoObservaciones = document.getElementById('antigenosFebrilesObservaciones');
+        var observaciones = campoObservaciones
+            ? campoObservaciones.value.trim()
+            : String(examen.observaciones || '');
         var resultado = JSON.stringify({ antigenos: antigenos });
         var orden = window.pacienteActivo ? window.pacienteActivo.orden : (window.getOrden ? window.getOrden() : '');
         if (!orden) {
@@ -157,7 +163,8 @@
             return Object.assign({}, item, {
                 tipo: 'antigenos_febriles',
                 tipoFormulario: 'antigenos_febriles',
-                resultado: resultado
+                resultado: resultado,
+                observaciones: observaciones
             });
         });
 
@@ -174,6 +181,7 @@
         examen.tipoFormulario = 'antigenos_febriles';
         examen.tipo = 'antigenos_febriles';
         examen.resultado = resultado;
+        examen.observaciones = observaciones;
         window.examenesOrden = examenes;
         if (window.pacienteActivo) {
             window.pacienteActivo.examenes = JSON.parse(JSON.stringify(examenes));

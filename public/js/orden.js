@@ -700,7 +700,7 @@
                     var btnClass = 'btn examen-action-btn btn-sm' + (tieneResultados ? ' has-results' : '');
                     fila.innerHTML = '<td class="fw-semibold">' + examen.nombre + '</td><td colspan="3"><button type="button" class="' + btnClass + '" onclick="window.abrirEditorResultadoExamen(\'' + examen.id + '\')"><i class="bi bi-pencil-square me-1"></i>Cargar resultados</button></td><td class="text-center"><button class="btn btn-sm btn-outline-danger" onclick="window.eliminarExamen(this)" title="Eliminar examen"><i class="bi bi-trash"></i></button></td>';
                 } else {
-                    fila.innerHTML = '<td class="fw-semibold">' + examen.nombre + '</td><td><select class="form-select resultado-input"><option value="">Seleccionar...</option>' + opcionesHtml2 + '</select></td><td class="text-muted small">-</td><td>-</td><td class="text-center"><button class="btn btn-sm btn-outline-danger" onclick="window.eliminarExamen(this)" title="Eliminar examen"><i class="bi bi-trash"></i></button></td>';
+                    fila.innerHTML = '<td class="fw-semibold">' + examen.nombre + '</td><td><select class="form-select resultado-input"><option value="">Seleccionar...</option>' + opcionesHtml2 + '</select></td><td class="text-muted small">-</td><td>-</td><td class="text-center"><button type="button" class="btn btn-sm btn-outline-secondary me-1" onclick="window.abrirEditorResultadoExamen(\'' + examen.id + '\')" title="Editar resultado y observaciones" aria-label="Editar resultado y observaciones"><i class="bi bi-chat-left-text"></i></button><button class="btn btn-sm btn-outline-danger" onclick="window.eliminarExamen(this)" title="Eliminar examen"><i class="bi bi-trash"></i></button></td>';
                 }
             } else if (examen.tipo === 'perfil' && window.App.examenesDetallados[examen.id]) {
                 var detalle = window.App.examenesDetallados[examen.id];
@@ -1530,7 +1530,6 @@
         select.empty();
         select.append(new Option("", "", false, false));
         var catalogo = window.obtenerCatalogo();
-        var porArea = {};
         catalogo.filter(function(examen) {
             var examenSanguineoIndividual = examen.id === 'grupo_sanguineo' ||
                 examen.id === 'grupo_sanguineo_abo' ||
@@ -1539,26 +1538,17 @@
             // independiente de SQLite se conserva para órdenes históricas.
             return examen.id !== 'antibiograma' && !examenSanguineoIndividual &&
                 (examen.tipo !== 'perfil' || window.esExamenNormalCompuesto(examen.id));
+        }).sort(function(a, b) {
+            return String(a.nombre || "").localeCompare(
+                String(b.nombre || ""),
+                "es",
+                { sensitivity: "base" }
+            );
         }).forEach(function(examen) {
-            var area = examen.area || "General";
-            if (!porArea[area]) porArea[area] = [];
-            porArea[area].push(examen);
-        });
-        Object.keys(porArea).sort().forEach(function(area) {
-            var group = $("<optgroup>").attr("label", area);
-            porArea[area].sort(function(a, b) {
-                return String(a.nombre || "").localeCompare(
-                    String(b.nombre || ""),
-                    "es",
-                    { sensitivity: "base" }
-                );
-            }).forEach(function(examen) {
-                var nombre = examen.id === 'perfil_secrecion_vaginal'
-                    ? 'Secreción Vaginal'
-                    : examen.nombre;
-                group.append(new Option(nombre, examen.id));
-            });
-            select.append(group);
+            var nombre = examen.id === 'perfil_secrecion_vaginal'
+                ? 'Secreción Vaginal'
+                : examen.nombre;
+            select.append(new Option(nombre, examen.id));
         });
 
         //Grupos de perfiles 

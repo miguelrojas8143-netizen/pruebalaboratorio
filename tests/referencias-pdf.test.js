@@ -82,6 +82,161 @@ test('el payload conserva las observaciones y omite la interpretación automáti
     assert.equal(payload.toxoplasmosisObservaciones, 'Muestra verificada por bioanalista.');
 });
 
+test('hematología completa imprime Glóbulos Rojos en x10⁶/µL y acerca sus columnas', () => {
+    const elementos = {};
+    const document = {
+        getElementById(id) {
+            if (!elementos[id]) {
+                elementos[id] = {
+                    style: {},
+                    children: [],
+                    appendChild(child) { this.children.push(child); }
+                };
+            }
+            return elementos[id];
+        },
+        createElement() {
+            return {
+                children: [],
+                appendChild(child) { this.children.push(child); }
+            };
+        }
+    };
+    const window = {
+        App: {
+            examenesDetallados: {
+                hematologia_completa: {
+                    nombre: 'Hematología Completa',
+                    items: [
+                        { id: 'globulos_rojos', nombre: 'Glóbulos Rojos', unidad: 'x10³/µL', refMin: 4.5, refMax: 5.5 },
+                        { id: 'hemoglobina', nombre: 'Hemoglobina', unidad: 'g/dL', refMin: 12, refMax: 18 }
+                    ]
+                }
+            }
+        },
+        BaciloscopiaBkModule: { esExamenBaciloscopiaBk() { return false; } },
+        FrotisVaginalModule: { esExamenFrotisVaginal() { return false; } },
+        normalizarExamen(examen) { return examen; },
+        detectarPerfilesPaciente() { return []; },
+        separarVSG(examenes) { return { vsg: [], otros: examenes }; }
+    };
+    const pdfReport = cargarPdfReport(window, document);
+    const payload = pdfReport.buildPayload({
+        nombre: 'Paciente',
+        edad: 30,
+        examenes: [{
+            id: 'hematologia_completa',
+            tipo: 'perfil',
+            resultado: JSON.stringify({ globulos_rojos: '3.1', hemoglobina: '11.7' })
+        }]
+    });
+
+    const filas = payload.secciones[0].subareas[0].rows;
+    assert.equal(filas[0].unidad, 'x10⁶/µL');
+    assert.equal(filas[0].id, 'globulos_rojos');
+
+    pdfReport.renderDom(payload);
+    const html = elementos.contenedorResultados.children[0].innerHTML;
+    assert.match(html, /class="table table-bordered tabla-hematologia-completa"/);
+    assert.match(html, /<th width="30%">Parámetro<\/th>/);
+    assert.match(html, /<th width="18%">Resultado<\/th><th width="12%">Unidad<\/th><th width="40%">Valores de Referencia<\/th>/);
+});
+
+test('el reporte imprime y escapa observaciones de exámenes individuales', () => {
+    const elementos = {};
+    const document = {
+        getElementById(id) {
+            if (!elementos[id]) {
+                elementos[id] = {
+                    style: {},
+                    children: [],
+                    appendChild(child) { this.children.push(child); }
+                };
+            }
+            return elementos[id];
+        },
+        createElement() {
+            return {
+                children: [],
+                appendChild(child) { this.children.push(child); }
+            };
+        }
+    };
+    const window = {
+        App: { examenesDetallados: {} },
+        BaciloscopiaBkModule: { esExamenBaciloscopiaBk() { return false; } },
+        FrotisVaginalModule: { esExamenFrotisVaginal() { return false; } },
+        normalizarExamen(examen) { return examen; },
+        detectarPerfilesPaciente() { return []; }
+    };
+    const pdfReport = cargarPdfReport(window, document);
+    const payload = pdfReport.buildPayload({
+        nombre: 'Paciente',
+        examenes: [{
+            id: 'tiempo_lee_white',
+            nombre: 'Test Lee White',
+            area: 'Coagulación',
+            resultado: '12',
+            unidad: 'min',
+            refMin: 5,
+            refMax: 15,
+            observaciones: 'Muestra <revisada>.'
+        }]
+    });
+
+    pdfReport.renderDom(payload);
+
+    const html = elementos.contenedorResultados.children[0].innerHTML;
+    assert.match(html, /Observaciones:<\/strong> Muestra &lt;revisada&gt;\./);
+});
+
+test('el reporte de Antígenos Febriles imprime y escapa sus observaciones', () => {
+    const elementos = {};
+    const document = {
+        getElementById(id) {
+            if (!elementos[id]) {
+                elementos[id] = {
+                    style: {},
+                    children: [],
+                    appendChild(child) { this.children.push(child); }
+                };
+            }
+            return elementos[id];
+        },
+        createElement() {
+            return {
+                children: [],
+                appendChild(child) { this.children.push(child); }
+            };
+        }
+    };
+    const window = {
+        App: { examenesDetallados: {} },
+        BaciloscopiaBkModule: { esExamenBaciloscopiaBk() { return false; } },
+        FrotisVaginalModule: { esExamenFrotisVaginal() { return false; } },
+        normalizarExamen(examen) { return examen; },
+        detectarPerfilesPaciente() { return []; }
+    };
+    const pdfReport = cargarPdfReport(window, document);
+    const payload = pdfReport.buildPayload({
+        nombre: 'Paciente',
+        examenes: [{
+            id: 'antigenos_febriles',
+            nombre: 'Antígenos Febriles (Widal)',
+            resultado: JSON.stringify({
+                antigenos: [{ nombre: 'Tífico O', resultado: '1:80', referencia: 'Negativo' }]
+            }),
+            observaciones: 'Muestra <revisada>.'
+        }]
+    });
+
+    pdfReport.renderDom(payload);
+
+    const html = elementos.contenedorResultados.children[0].innerHTML;
+    assert.match(html, /OBSERVACIONES/);
+    assert.match(html, /Muestra &lt;revisada&gt;\./);
+});
+
 test('la vista del reporte de Toxoplasmosis muestra solo observaciones, sin interpretación automática', () => {
     const elementos = {};
     const document = {
@@ -254,6 +409,35 @@ test('el PDF agrupa Toxoplasmosis y mantiene alineadas sus referencias', () => {
                     }
                 ]
             }]
+        }, {
+            nombre: 'Hematología',
+            subareas: [{
+                rows: [{
+                    id: 'globulos_rojos',
+                    nombre: 'Glóbulos Rojos',
+                    texto: '6',
+                    unidad: 'x10⁶/µL',
+                    refTexto: '4.5 - 5.5 x10⁶/µL',
+                    indicador: 'bajo'
+                }, {
+                    id: 'hemoglobina',
+                    nombre: 'Hemoglobina',
+                    texto: '12',
+                    unidad: 'g/dL',
+                    refTexto: '12 - 18 g/dL'
+                }]
+            }]
+        }, {
+            nombre: 'Coagulación',
+            subareas: [{
+                rows: [{
+                    nombre: 'Test Lee White',
+                    texto: '12',
+                    unidad: 'min',
+                    refTexto: '5 - 15 min',
+                    observaciones: 'Muestra <verificada>.'
+                }]
+            }]
         }],
         antigenosFebriles: [],
         toxoplasmosisInterpretacion: 'Interpretación automática de la prueba.',
@@ -275,10 +459,24 @@ test('el PDF agrupa Toxoplasmosis y mantiene alineadas sus referencias', () => {
     assert.ok(!textos.includes('Infección pasada (inmune).'));
     assert.ok(textos.includes('OBSERVACIONES'));
     assert.ok(textos.includes('Nota escrita por el bioanalista.'));
+    assert.ok(textos.some((texto) => texto.includes('Observaciones: Muestra <verificada>.')));
     assert.ok(textos.includes('0.655 - 1.2 mg/dL'));
     assert.ok(textos.includes('5 - 40 U/L'));
     assert.ok(textos.includes('OBSERVACIONES'));
     assert.ok(textos.includes('Muestra revisada por el bioanalista.'));
+
+    const resultadoHematies = textosPdf.find(({ texto }) => texto === '6 x10');
+    const exponenteHematies = textosPdf.find(({ texto, x, y }) =>
+        texto === '6' && resultadoHematies && x === resultadoHematies.x + 5 && y < resultadoHematies.y
+    );
+    assert.ok(resultadoHematies);
+    assert.equal(resultadoHematies.x, 76);
+    const resultadoHemoglobina = textosPdf.find(({ texto }) =>
+        (Array.isArray(texto) ? texto.join('\n') : texto) === '12 g/dL'
+    );
+    assert.equal(resultadoHemoglobina.x, resultadoHematies.x);
+    assert.ok(exponenteHematies);
+    assert.ok(textos.includes('/µL'));
 
     const encabezadoReferencia = textosPdf.find(({ texto }) => texto === 'VALORES DE REFERENCIA');
     assert.equal(encabezadoReferencia.x, 108);

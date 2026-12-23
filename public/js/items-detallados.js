@@ -31,29 +31,32 @@
         return guardados;
     }
 
+    function idCampoObservaciones(examenId) {
+        var idsEspecificos = {
+            hematologia_completa: 'hematologia_observaciones',
+            quimica_sanguinea_perfil_veinte: 'quimica_sanguinea_observaciones',
+            toxoplasmosis_igm_igg: 'toxoplasmosis_observaciones'
+        };
+        return idsEspecificos[examenId] || 'observaciones_' + examenId;
+    }
+
     function agregarCampoObservaciones(body, valor, examenId) {
-        var esToxoplasmosis = examenId === 'toxoplasmosis_igm_igg';
-        var esQuimicaSanguinea = examenId === 'quimica_sanguinea_perfil_veinte';
         var contenedor = document.createElement('div');
         contenedor.className = 'mt-3';
         var label = document.createElement('label');
         label.className = 'form-label fw-semibold';
-        label.htmlFor = esToxoplasmosis
-            ? 'toxoplasmosis_observaciones'
-            : (esQuimicaSanguinea ? 'quimica_sanguinea_observaciones' : 'hematologia_observaciones');
-        label.textContent = esToxoplasmosis || esQuimicaSanguinea
-            ? 'OBSERVACIONES'
-            : 'OBSERVACIONES';
+        label.htmlFor = idCampoObservaciones(examenId);
+        label.textContent = 'OBSERVACIONES';
         var textarea = document.createElement('textarea');
         textarea.id = label.htmlFor;
         textarea.className = 'form-control observaciones-bioanalista-input';
         textarea.rows = 3;
-        textarea.placeholder = esToxoplasmosis
-            ? 'Escriba las observaciones del bioanalista...'
-            : (esQuimicaSanguinea
+        textarea.placeholder = examenId === 'hematologia_completa'
+            ? 'Escriba las observaciones de hematología completa...'
+            : (examenId === 'quimica_sanguinea_perfil_veinte'
                 ? 'Escriba las observaciones de química sanguínea...'
-                : 'Escriba las observaciones de hematología completa...');
-        textarea.value = valor || '';
+                : 'Escriba las observaciones del bioanalista...');
+        textarea.value = valor == null ? '' : String(valor);
         contenedor.appendChild(label);
         contenedor.appendChild(textarea);
         body.appendChild(contenedor);
@@ -104,12 +107,7 @@
             unidades: !esDengue,
             referencias: true
         }).then(function() {
-            if (esHematologia || esQuimicaSanguinea) {
-                agregarCampoObservaciones(body, valoresGuardados.__observaciones, examenId);
-            }
-            if (esToxoplasmosis) {
-                agregarCampoObservaciones(body, valoresGuardados.__observaciones, examenId);
-            }
+            agregarCampoObservaciones(body, valoresGuardados.__observaciones, examenId);
             if (examenId === 'proteinas_totales_fraccionadas' || examenId === 'proteinas_totales_albumina') {
                 actualizarProteinasFraccionadas(body);
             }
@@ -133,12 +131,7 @@
             referencias[input.getAttribute('data-item-id')] = input.value.trim();
         });
         if (Object.keys(referencias).length > 0) datos.__referencias = referencias;
-        var idObservaciones = examenId === 'toxoplasmosis_igm_igg'
-            ? 'toxoplasmosis_observaciones'
-            : (examenId === 'quimica_sanguinea_perfil_veinte'
-                ? 'quimica_sanguinea_observaciones'
-                : 'hematologia_observaciones');
-        var observaciones = document.getElementById(idObservaciones);
+        var observaciones = document.getElementById(idCampoObservaciones(examenId));
         if (observaciones) datos.__observaciones = observaciones.value.trim();
         return datos;
     }
@@ -340,6 +333,23 @@
         }
         fila.appendChild(columna);
         body.appendChild(fila);
+
+        var observacionesContenedor = document.createElement('div');
+        observacionesContenedor.className = 'mt-3';
+        var etiquetaObservaciones = document.createElement('label');
+        etiquetaObservaciones.className = 'form-label small fw-semibold mb-1';
+        etiquetaObservaciones.htmlFor = 'modalObservacionesIndividual';
+        etiquetaObservaciones.textContent = 'Observaciones';
+        var observaciones = document.createElement('textarea');
+        observaciones.id = 'modalObservacionesIndividual';
+        observaciones.className = 'form-control form-control-sm editor-observaciones-input';
+        observaciones.rows = 3;
+        observaciones.placeholder = 'Escriba las observaciones del examen...';
+        observaciones.value = examen.observaciones || '';
+        observaciones.setAttribute('aria-label', 'Observaciones de ' + (examen.nombre || examen.id));
+        observacionesContenedor.appendChild(etiquetaObservaciones);
+        observacionesContenedor.appendChild(observaciones);
+        body.appendChild(observacionesContenedor);
     }
 
     const CAMPOS_DIFERENCIAL_PORCENTUAL = [
@@ -532,8 +542,10 @@
         if (modalEl.getAttribute('data-editor-mode') === 'simple') {
             var inputSimple = document.querySelector('#modalItemsExamenBody .editor-resultado-input');
             var referenciaSimple = document.querySelector('#modalItemsExamenBody .editor-referencia-input');
+            var observacionesSimple = document.querySelector('#modalItemsExamenBody .editor-observaciones-input');
             examen.resultado = inputSimple ? inputSimple.value.trim() : '';
             examen.referencia = referenciaSimple ? referenciaSimple.value.trim() : '';
+            examen.observaciones = observacionesSimple ? observacionesSimple.value.trim() : '';
             window.renderizarTablaExamenes();
             var modalSimple = bootstrap.Modal.getInstance(modalEl);
             if (modalSimple) modalSimple.hide();

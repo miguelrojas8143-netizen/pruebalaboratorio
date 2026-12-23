@@ -50,6 +50,23 @@
 
         body.innerHTML = html;
 
+        var observacionesContenedor = document.createElement('div');
+        observacionesContenedor.className = 'mt-3';
+        var observacionesLabel = document.createElement('label');
+        observacionesLabel.className = 'form-label fw-semibold';
+        observacionesLabel.htmlFor = 'frotisObservaciones';
+        observacionesLabel.textContent = 'OBSERVACIONES';
+        var observaciones = document.createElement('textarea');
+        observaciones.id = 'frotisObservaciones';
+        observaciones.className = 'form-control';
+        observaciones.rows = 3;
+        observaciones.placeholder = 'Escriba las observaciones del examen...';
+        observaciones.value = examen.observaciones || '';
+        observaciones.setAttribute('aria-label', 'Observaciones de ' + (examen.nombre || examen.id));
+        observacionesContenedor.appendChild(observacionesLabel);
+        observacionesContenedor.appendChild(observaciones);
+        body.appendChild(observacionesContenedor);
+
         var modalEl = document.getElementById('modalFrotisMultiselect');
         if (modalEl && typeof bootstrap !== 'undefined') {
             var bsModal = bootstrap.Modal.getOrCreateInstance(modalEl);
@@ -84,6 +101,8 @@
         });
 
         examen.resultado = JSON.stringify(resultado);
+        var observaciones = body.querySelector('#frotisObservaciones');
+        if (observaciones) examen.observaciones = observaciones.value.trim();
 
         var modalEl = document.getElementById('modalFrotisMultiselect');
         if (modalEl && typeof bootstrap !== 'undefined') {

@@ -51,3 +51,61 @@ test('Los grupos explícitos de perfiles conservan su nombre', () => {
     assert.equal(grupos[0].nombre, 'Perfil Reumatoide');
     assert.deepEqual(Array.from(grupos[0].examenes, (examen) => examen.id), ['vsg', 'vdrl']);
 });
+
+test('El selector ordena los exámenes globalmente por nombre, sin agruparlos por área', () => {
+    const opciones = [];
+    const select = {
+        length: 1,
+        hasClass() { return false; },
+        empty() { opciones.length = 0; return this; },
+        append(opcion) { opciones.push(opcion); return this; },
+        select2() { return this; },
+        off() { return this; },
+        on() { return this; }
+    };
+    const catalogo = [
+        { id: 'bacteriologia', nombre: 'Bacteriología', area: 'Bacteriología' },
+        { id: 'coagulacion', nombre: 'Coagulación', area: 'Coagulación' },
+        { id: 'acido_urico', nombre: 'Ácido úrico', area: 'Química Sanguínea' },
+        { id: 'albumina', nombre: 'Albúmina', area: 'Química Sanguínea' }
+    ];
+    const contexto = {
+        window: {
+            App: { catalogo, perfiles: {} },
+            obtenerCatalogo() { return catalogo; },
+            esExamenNormalCompuesto() { return false; }
+        },
+        Option: function(texto, valor) {
+            this.text = texto;
+            this.value = valor;
+        },
+        $: function(selector) {
+            if (selector === '#selectorExamenes') return select;
+            return {
+                etiqueta: '',
+                opciones: [],
+                attr(nombre, valor) { this.etiqueta = valor; return this; },
+                append(opcion) { this.opciones.push(opcion); return this; }
+            };
+        },
+        setTimeout(callback) { callback(); return 1; },
+        clearTimeout() {}
+    };
+    vm.runInNewContext(
+        fs.readFileSync(path.join(ROOT, 'public/js/orden.js'), 'utf8'),
+        contexto,
+        { filename: 'public/js/orden.js' }
+    );
+
+    contexto.window.refrescarSelect2Catalogos();
+
+    const examenes = opciones.filter((opcion) => Object.hasOwn(opcion, 'value') && opcion.value);
+    assert.deepEqual(
+        examenes.map((opcion) => opcion.value),
+        ['acido_urico', 'albumina', 'bacteriologia', 'coagulacion']
+    );
+    assert.deepEqual(
+        opciones.filter((opcion) => opcion.etiqueta).map((grupo) => grupo.etiqueta),
+        ['Perfiles']
+    );
+});

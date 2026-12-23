@@ -433,6 +433,11 @@ function guardarExamenesPaciente(db, orden, examenes) {
             (orden_paciente, nombre_examen, resultado, examen_id, idresultado, referencia, grupo_perfil)
         VALUES (?, ?, ?, ?, ?, ?, ?)
     `);
+    const insertarIndividual = db.prepare(`
+        INSERT INTO paciente_examenes
+            (orden_paciente, nombre_examen, resultado, examen_id, idresultado, referencia, grupo_perfil, observaciones)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `);
 
     const guardar = db.transaction(function() {
         eliminar.run(orden);
@@ -523,14 +528,15 @@ function guardarExamenesPaciente(db, orden, examenes) {
                     : (typeof examen.resultado === 'string'
                         ? examen.resultado
                         : JSON.stringify(examen.resultado));
-                insertar.run(
+                insertarIndividual.run(
                     orden,
                     nombre,
                     resultado,
                     examenId,
                     null,
                     examen.referencia == null ? null : String(examen.referencia),
-                    examen.grupoPerfil || null
+                    examen.grupoPerfil || null,
+                    String(examen.observaciones || '').trim()
                 );
                 continue;
             }
@@ -544,14 +550,15 @@ function guardarExamenesPaciente(db, orden, examenes) {
             }
 
             if (!parametros.length || !valores) {
-                insertar.run(
+                insertarIndividual.run(
                     orden,
                     nombre,
                     examen.resultado == null ? '' : String(examen.resultado),
                     examenId || null,
                     null,
                     examen.referencia == null ? null : String(examen.referencia),
-                    examen.grupoPerfil || null
+                    examen.grupoPerfil || null,
+                    String(examen.observaciones || '').trim()
                 );
                 continue;
             }
@@ -739,7 +746,8 @@ function mapearExamenesGuardados(db, filas) {
             nombre_examen: nombre,
             grupoPerfil: fila.grupo_perfil || null,
             resultado: fila.resultado || '',
-            referencia: fila.referencia == null ? null : String(fila.referencia)
+            referencia: fila.referencia == null ? null : String(fila.referencia),
+            observaciones: fila.observaciones == null ? '' : String(fila.observaciones)
         });
     });
 

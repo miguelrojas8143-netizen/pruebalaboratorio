@@ -66,9 +66,14 @@ function initializeDatabase(userDataPath, appDirectory, ipcMain) {
             idresultado TEXT,
             referencia TEXT,
             grupo_perfil TEXT,
+            observaciones TEXT NOT NULL DEFAULT '',
             FOREIGN KEY(orden_paciente) REFERENCES pacientes(orden)
         )
     `);
+    const columnasPacienteExamenes = db.prepare('PRAGMA table_info(paciente_examenes)').all();
+    if (!columnasPacienteExamenes.some(function(columna) { return columna.name === 'observaciones'; })) {
+        db.exec("ALTER TABLE paciente_examenes ADD COLUMN observaciones TEXT NOT NULL DEFAULT ''");
+    }
 
     db.exec(`
         CREATE TABLE IF NOT EXISTS historial_examenes (
@@ -214,7 +219,7 @@ function initializeDatabase(userDataPath, appDirectory, ipcMain) {
         'SELECT id, orden, nombre, cedula, edad, sexo, fechaNac, telefono, fechaRegistro, refAdaptadas, perfiles, historial, visitas FROM pacientes WHERE orden = ?'
     );
     const selectExamenesStmt = db.prepare(
-        'SELECT id, orden_paciente, nombre_examen, resultado, examen_id, idresultado, referencia, grupo_perfil FROM paciente_examenes WHERE orden_paciente = ?'
+        'SELECT id, orden_paciente, nombre_examen, resultado, examen_id, idresultado, referencia, grupo_perfil, observaciones FROM paciente_examenes WHERE orden_paciente = ?'
     );
     function obtenerOrdenArchivada(orden) {
         return db.prepare(

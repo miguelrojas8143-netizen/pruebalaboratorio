@@ -78,6 +78,71 @@ test('el grupo sanguíneo conserva observaciones al guardar y volver a leer', ()
     );
 });
 
+test('un examen individual conserva sus observaciones al guardar y volver a leer', () => {
+    const filas = [];
+    const db = {
+        prepare(sql) {
+            if (sql.includes('DELETE FROM paciente_examenes')) {
+                return { run() { filas.length = 0; } };
+            }
+            if (sql.includes('SELECT codigo FROM parametros_examen')) {
+                return { all() { return []; } };
+            }
+            if (sql.includes('SELECT nombre FROM examenes WHERE id = ?')) {
+                return { get() { return undefined; } };
+            }
+            if (sql.includes('SELECT id, nombre FROM examenes')) {
+                return { all() { return []; } };
+            }
+            if (sql.includes('INSERT INTO paciente_examenes')) {
+                return {
+                    run(...valores) {
+                        filas.push({
+                            orden_paciente: valores[0],
+                            nombre_examen: valores[1],
+                            resultado: valores[2],
+                            examen_id: valores[3],
+                            idresultado: valores[4],
+                            referencia: valores[5],
+                            grupo_perfil: valores[6],
+                            observaciones: sql.includes('observaciones') ? valores[7] : ''
+                        });
+                    }
+                };
+            }
+            if (sql.includes('SELECT DISTINCT examen_id FROM parametros_examen')) {
+                return { all() { return []; } };
+            }
+            throw new Error('Consulta SQL no contemplada en la prueba: ' + sql);
+        },
+        transaction(callback) {
+            return callback;
+        }
+    };
+
+    guardarExamenesPaciente(db, 'orden-001', [{
+        id: 'tiempo_lee_white',
+        nombre: 'Test Lee White',
+        resultado: '12',
+        referencia: '5 - 15',
+        observaciones: 'Muestra coagulada correctamente.'
+    }]);
+
+    const examenes = mapearExamenesGuardados(db, filas);
+
+    assert.deepEqual(
+        examenes.map(({ id, resultado, referencia, observaciones }) => ({
+            id, resultado, referencia, observaciones
+        })),
+        [{
+            id: 'tiempo_lee_white',
+            resultado: '12',
+            referencia: '5 - 15',
+            observaciones: 'Muestra coagulada correctamente.'
+        }]
+    );
+});
+
 test('el PDF recibe las observaciones del grupo sanguíneo cargadas desde la base', () => {
     const textosPdf = [];
     const documentoPdf = {
