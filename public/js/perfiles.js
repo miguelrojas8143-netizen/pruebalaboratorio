@@ -128,6 +128,20 @@ window.App.perfiles.perfil_veinte = {
         { id: 'examen_heces', nombre: 'Heces', area: 'Coproanálisis', unidad: '', tipo: 'heces', grupo: 'Orina y Heces' }
     ]
 };
+window.App.perfiles.perfil_lipidico = {
+    id: 'perfil_lipidico',
+    nombre: 'Perfil Lipídico',
+    area: 'Perfiles',
+    examenes: [
+        { id: 'trigliceridos', nombre: 'Triglicéridos', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 0, refMax: 160, grupo: 'Perfil lipidico' },
+        { id: 'colesterol_total', nombre: 'Colesterol Total', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 0, refMax: 200, grupo: 'Perfil lipidico' },
+        { id: 'colesterol_hdl', nombre: 'Colesterol HDL (C-HDL)', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 40, refMax: 60, grupo: 'Perfil lipidico' },
+        { id: 'c_vldl', nombre: 'Colesterol VLDL (C-VLDL)', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 0, refMax: 40, grupo: 'Perfil lipidico' },
+        { id: 'colesterol_ldl', nombre: 'Colesterol LDL (C-LDL)', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 0, refMax: 120, grupo: 'Perfil lipidico' },
+        { id: 'c_no_hdl', nombre: 'Colesterol No HDL (C-No HDL)', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 0, refMax: 130, grupo: 'Perfil lipidico' },
+        { id: 'relacion_ct_hdl', nombre: 'Relación CT/HDL', area: 'Química Sanguínea', unidad: '', tipo: 'calculado', refTexto: 'Normal: < 4,5, riesgo coronario: 4,5 o más', grupo: 'Perfil lipidico', calculado: true, formula: 'colesterol_total / colesterol_hdl' }
+    ]
+};
 
 window.App.perfiles.perfil_secrecion_vaginal = {
     id: 'perfil_secrecion_vaginal',

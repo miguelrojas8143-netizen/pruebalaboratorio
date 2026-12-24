@@ -123,8 +123,14 @@
         </section>
 
         <section class="catalogo-panel catalogo-perfiles mt-4" aria-labelledby="perfilesTitulo">
-            <header class="catalogo-subheader">
-                <h2 id="perfilesTitulo"><i class="bi bi-collection-play me-2"></i>Perfiles / Paneles</h2>
+            <header class="catalogo-subheader d-flex justify-content-between align-items-center gap-2">
+                <div>
+                    <h2 id="perfilesTitulo"><i class="bi bi-collection-play me-2"></i>Perfiles / Paneles</h2>
+                    <p class="form-text mb-0">Crea y administra los paneles de exámenes disponibles para las órdenes.</p>
+                </div>
+                <button type="button" class="btn btn-primary" id="btnNuevoPerfil">
+                    <i class="bi bi-plus-lg me-1"></i>Agregar nuevo perfil
+                </button>
             </header>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
@@ -133,6 +139,8 @@
                             <th scope="col">Nombre del perfil</th>
                             <th scope="col">Exámenes incluidos</th>
                             <th scope="col" class="text-center">Cantidad</th>
+                            <th scope="col" class="text-center">Estado</th>
+                            <th scope="col" class="text-end">Acciones</th>
                         </tr>
                     </thead>
                     <tbody id="tablaCatalogoPerfiles">
@@ -236,6 +244,112 @@
     </div>
 
 
+
+        <div class="modal fade" id="modalPerfilCatalogo" tabindex="-1" aria-labelledby="modalPerfilTitulo" aria-hidden="true">
+            <div class="modal-dialog modal-xl modal-dialog-scrollable">
+                <form id="formPerfilCatalogo" class="modal-content">
+                    <div class="modal-header modal-header-blue">
+                        <h2 class="modal-title fs-5" id="modalPerfilTitulo">Nuevo perfil</h2>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="perfilFormularioError" class="alert alert-danger mt-3 mb-0 d-none" role="alert"></div>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label" for="perfilId">Código del perfil</label>
+                                <input id="perfilId" name="id" class="form-control" maxlength="64"
+                                       pattern="[a-z][a-z0-9_]*" placeholder="ej. perfil_lipidico" required>
+                                <div class="form-text">Identificador estable, en minúsculas y separado con guiones bajos.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="perfilNombre">Nombre del perfil</label>
+                                <input id="perfilNombre" name="nombre" class="form-control" maxlength="120"
+                                       placeholder="Ej. Perfil Lipídico" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="perfilArea">Área</label>
+                                <input id="perfilArea" name="area" class="form-control" maxlength="80"
+                                       value="Perfiles">
+                            </div>
+                        </div>
+
+                        <hr class="my-3">
+
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h5 class="mb-0"><i class="bi bi-list me-1"></i>Componentes del perfil</h5>
+                            <button type="button" class="btn btn-outline-primary btn-sm" id="btnAgregarComponentePerfil">
+                                <i class="bi bi-plus-lg me-1"></i>Agregar componente
+                            </button>
+                        </div>
+                        <p class="form-text text-muted small">Arrastra o selecciona exámenes del catálogo para incluirlos en este perfil.</p>
+
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered align-middle mb-3">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th scope="col" style="width: 22%">Código</th>
+                                        <th scope="col" style="width: 28%">Nombre</th>
+                                        <th scope="col" style="width: 12%">Unidad</th>
+                                        <th scope="col" style="width: 12%">Tipo</th>
+                                        <th scope="col" style="width: 14%">Grupo</th>
+                                        <th scope="col" style="width: 6%" class="text-center">#</th>
+                                        <th scope="col" class="text-end">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tablaComponentesPerfil"></tbody>
+                            </table>
+                        </div>
+
+                        <div class="alert alert-info mt-3 d-none" id="perfilCalculadoInfo">
+                            <i class="bi bi-calculator me-1"></i>
+                            <strong>Relación CT/HDL:</strong> Se calcula automáticamente dividiendo Colesterol Total entre C-HDL.
+                            <span id="perfilEstadoRelacion" class="ms-2"></span>
+                        </div>
+                    </div>
+                    <div class="modal-footer catalogo-modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                            <i class="bi bi-x me-1"></i>Cancelar
+                        </button>
+                        <button type="submit" class="btn btn-primary" id="btnGuardarPerfilCatalogo">
+                            <i class="bi bi-save me-1"></i>Guardar perfil
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Selector de componentes para agregar al perfil -->
+        <div class="modal fade" id="modalSelectorComponente" tabindex="-1" aria-labelledby="modalSelectorTitulo" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                <div class="modal-content">
+                    <div class="modal-header modal-header-blue">
+                        <h2 class="modal-title fs-5" id="modalSelectorTitulo">Seleccionar componente</h2>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label" for="selectorCategoriaComponente">Categoría</label>
+                                <select id="selectorCategoriaComponente" class="form-select">
+                                    <option value="">Todas las categorías</option>
+                                </select>
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label" for="selectorBuscarComponente">Buscar examen</label>
+                                <input id="selectorBuscarComponente" type="search" class="form-control"
+                                       placeholder="Buscar por código o nombre..." autocomplete="off">
+                            </div>
+                        </div>
+                        <div id="listaComponentesDisponibles" class="list-group list-group-flush mt-3">
+                            <!-- se llena dinámicamente -->
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
 
 <div id="toastContainer" class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1080;"></div>
 <script src="../public/lib/jquery-3.6.0.min.js"></script>

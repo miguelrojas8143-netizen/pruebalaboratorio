@@ -465,6 +465,16 @@
             nombre === 'antigenos febriles (widal)';
     }
 
+    function esFormularioAzucaresReductores(examen) {
+        if (!examen) return false;
+        var nombre = String(examen.nombre || examen.nombre_examen || '').trim().toLocaleLowerCase();
+        return examen.id === 'azucares_reductores' ||
+            examen.examen_id === 'azucares_reductores' ||
+            examen.tipoFormulario === 'azucares_reductores' ||
+            nombre === 'azúcares reductores' ||
+            nombre === 'azucares reductores';
+    }
+
     function esFormularioTipoSanguineo(examen) {
         return !!examen && (
             examen.id === 'grupo_sanguineo_abo' ||
@@ -657,6 +667,9 @@
             } else if (esFormularioAntigenosFebriles(examen)) {
                 var accionAntigenos = tieneResultados ? 'Editar resultados' : 'Cargar resultados';
                 fila.innerHTML = '<td class="fw-semibold">' + examen.nombre + '</td><td colspan="3"><button type="button" class="' + btnClass + '" onclick="window.abrirFormularioAntigenosFebriles(\'' + examen.id + '\')"><i class="bi bi-pencil-square me-1"></i>' + accionAntigenos + '</button></td><td class="text-center"><button class="btn btn-sm btn-outline-danger" onclick="window.eliminarExamen(this)" title="Eliminar examen"><i class="bi bi-trash"></i></button></td>';
+            } else if (esFormularioAzucaresReductores(examen)) {
+                var accionAzucares = tieneResultados ? 'Editar resultados' : 'Cargar resultados';
+                fila.innerHTML = '<td class="fw-semibold">' + examen.nombre + '</td><td colspan="3"><button type="button" class="' + btnClass + '" onclick="window.abrirFormularioAzucaresReductores(\'' + examen.id + '\')"><i class="bi bi-pencil-square me-1"></i>' + accionAzucares + '</button></td><td class="text-center"><button class="btn btn-sm btn-outline-danger" onclick="window.eliminarExamen(this)" title="Eliminar examen"><i class="bi bi-trash"></i></button></td>';
             } else if (examen.tipoFormulario === 'uroanalisis') {
                 var accionUro = tieneResultados ? 'Editar resultados' : 'Cargar resultados';
                 fila.innerHTML = '<td class="fw-semibold">' + examen.nombre + '</td><td colspan="3"><button type="button" class="' + btnClass + '" onclick="window.abrirFormularioUroanalisis(\'' + examen.id + '\')"><i class="bi bi-pencil-square me-1"></i>' + accionUro + '</button></td><td class="text-center"><button class="btn btn-sm btn-outline-danger" onclick="window.eliminarExamen(this)" title="Eliminar examen"><i class="bi bi-trash"></i></button></td>';
@@ -1099,7 +1112,7 @@
             input.classList.remove('resultado-alto', 'resultado-bajo', 'resultado-normal');
             return;
         }
-        if (examen && (examen.tipo === 'texto' || examen.tipo === 'tipo_sanguineo' || examen.tipo === 'seleccion_unica' || examen.tipo === 'multiselect_cantidad' || examen.tipoFormulario === 'heces' || examen.tipoFormulario === 'uroanalisis' || examen.tipoFormulario === 'antibiograma' || examen.tipoFormulario === 'antigenos_febriles')) return;
+        if (examen && (examen.tipo === 'texto' || examen.tipo === 'tipo_sanguineo' || examen.tipo === 'seleccion_unica' || examen.tipo === 'multiselect_cantidad' || examen.tipoFormulario === 'heces' || examen.tipoFormulario === 'uroanalisis' || examen.tipoFormulario === 'antibiograma' || examen.tipoFormulario === 'antigenos_febriles' || examen.tipoFormulario === 'azucares_reductores')) return;
 
         var refMin = examen ? parseFloat(examen.refMin) : 0;
         var refMax = examen ? parseFloat(examen.refMax) : 0;

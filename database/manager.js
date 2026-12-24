@@ -14,7 +14,11 @@ const {
     listarAntibioticosCatalogo,
     guardarAntibioticoCatalogo,
     actualizarEstadoAntibioticoCatalogo,
-    eliminarAntibioticoCatalogo
+    eliminarAntibioticoCatalogo,
+    guardarPerfilCatalogo,
+    actualizarEstadoPerfilCatalogo,
+    eliminarPerfilCatalogo,
+    listarPerfilesCatalogoAdmin
 } = require('./catalogo-admin');
 const { actualizarOrdenPaciente } = require('./ordenes');
 const { prepararConsultasCatalogo } = require('./schema');
@@ -755,6 +759,24 @@ function registrarHandlersCatalogo(ipcMain, db, consultasCatalogo) {
         return { success: true, antibioticos: listarAntibioticosCatalogo(db, true) };
     }));
 
+    ipcMain.handle('obtener-perfiles-catalogo-admin', envolver(function() {
+        return { success: true, perfiles: listarPerfilesCatalogoAdmin(db) };
+    }));
+
+    ipcMain.handle('guardar-perfil-catalogo', envolver(function(perfil) {
+        return { success: true, perfil: guardarPerfilCatalogo(db, perfil) };
+    }));
+
+    ipcMain.handle('actualizar-estado-perfil-catalogo', envolver(function(data) {
+        const resultado = actualizarEstadoPerfilCatalogo(db, data && data.id, data && data.activo);
+        return { success: true, perfil: resultado };
+    }));
+
+    ipcMain.handle('eliminar-perfil-catalogo', envolver(function(data) {
+        const resultado = eliminarPerfilCatalogo(db, data && data.id);
+        return { success: true, perfil: resultado };
+    }));
+
     ipcMain.handle('obtener-referencias', envolver(function() {
         const rangos = consultasCatalogo.rangos.all();
         const porSexo = {};
@@ -803,7 +825,9 @@ function registrarHandlersCatalogo(ipcMain, db, consultasCatalogo) {
                     refMax: examen.ref_max,
                     refTexto: examen.ref_texto,
                     grupo: fila.grupo || examen.grupo,
-                    orden: fila.orden
+                    orden: fila.orden,
+                    calculado: !!fila.calculado,
+                    formula: fila.formula || ''
                 };
             });
         });

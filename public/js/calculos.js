@@ -8,6 +8,7 @@
     'use strict';
 
     var GRUPOS_CALCULO = {};
+    var CAMPOS_ENTRADA_LIPIDICO = ['colesterol_total', 'colesterol_hdl', 'trigliceridos'];
 
     if (window.App && window.App.calculos) {
         Object.keys(window.App.calculos).forEach(function(key) {
@@ -133,10 +134,30 @@
                             cambios[salidaId] = valorFormateado;
                         }
                     }
-                });
-            }
-        });
-        var clavesCambio = Object.keys(cambios);
+            });
+        }
+    });
+    // Cálculos del perfil lipídico (VLDL, LDL Friedewald, No HDL, Relación CT/HDL)
+    if (window.CalculosLipidico) {
+        var lipidico = window.CalculosLipidico.calcular(examenesOrden);
+        if (lipidico && lipidico.resultados) {
+            Object.keys(lipidico.resultados).forEach(function(salidaId) {
+                var origen = window.CalculosLipidico.obtenerOrigen(salidaId);
+                if (origen === 'manual') return;
+                var examen = examenesOrden.find(function(e) { return e.id === salidaId; });
+                var resultadoActual = examen ? examen.resultado : obtenerValorGuardado(examenesOrden, salidaId);
+                var nuevoValor = lipidico.resultados[salidaId];
+                var valorFormateado = String(nuevoValor);
+                if (String(resultadoActual || '') !== valorFormateado) {
+                    if (guardarValor(examenesOrden, salidaId, valorFormateado, CAMPOS_ENTRADA_LIPIDICO)) {
+                        cambios[salidaId] = valorFormateado;
+                        window.CalculosLipidico.restaurarValorAutomatico(salidaId);
+                    }
+                }
+            });
+        }
+    }
+    var clavesCambio = Object.keys(cambios);
         if (clavesCambio.length > 0) {
             if (window.actualizarCeldasCalculadas) {
                 window.actualizarCeldasCalculadas(cambios);

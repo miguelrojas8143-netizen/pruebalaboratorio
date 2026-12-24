@@ -358,7 +358,9 @@ function normalizarConfiguracion(configuracion) {
                 perfil_id: perfil.id,
                 examen_id: miembro.id,
                 orden: indice,
-                grupo: miembro.grupo || ''
+                grupo: miembro.grupo || '',
+                calculado: miembro.calculado ? 1 : 0,
+                formula: miembro.formula || ''
             });
         });
     });
@@ -469,11 +471,13 @@ function prepararEscrituras(db) {
             ON CONFLICT(id) DO UPDATE SET nombre = excluded.nombre, area = excluded.area, orden = excluded.orden
         `),
         perfilExamen: db.prepare(`
-            INSERT INTO perfiles_examenes (perfil_id, examen_id, orden, grupo)
-            VALUES (@perfil_id, @examen_id, @orden, @grupo)
+            INSERT INTO perfiles_examenes (perfil_id, examen_id, orden, grupo, calculado, formula)
+            VALUES (@perfil_id, @examen_id, @orden, @grupo, @calculado, @formula)
             ON CONFLICT(perfil_id, examen_id) DO UPDATE SET
                 orden = excluded.orden,
-                grupo = excluded.grupo
+                grupo = excluded.grupo,
+                calculado = excluded.calculado,
+                formula = excluded.formula
         `),
         borrarPerfiles: db.prepare('DELETE FROM perfiles_examenes'),
         borrarPerfil: db.prepare('DELETE FROM perfiles')

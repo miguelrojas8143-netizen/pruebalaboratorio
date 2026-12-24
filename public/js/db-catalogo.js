@@ -115,6 +115,8 @@
                 if (miembro.refMax !== undefined && miembro.refMax !== null) copia.refMax = miembro.refMax;
                 if (miembro.refTexto) copia.refTexto = miembro.refTexto;
                 if (miembro.grupo) copia.grupo = miembro.grupo;
+                if (miembro.calculado) copia.calculado = miembro.calculado;
+                if (miembro.formula) copia.formula = miembro.formula;
                 return copia;
             })
         };

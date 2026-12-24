@@ -610,15 +610,21 @@
     async function cargarCatalogo() {
         var respuestas = await Promise.all([
             window.api.obtenerCatalogoAdmin(),
-            window.api.obtenerAntibioticosCatalogo()
+            window.api.obtenerAntibioticosCatalogo(),
+            window.api.obtenerPerfilesCatalogoAdmin()
         ]);
         var respuesta = respuestas[0];
         var respuestaAntibioticos = respuestas[1];
+        var respuestaPerfiles = respuestas[2];
         if (!respuesta || !respuesta.success) throw new Error((respuesta && respuesta.error) || 'No se pudo cargar el catálogo.');
         if (!respuestaAntibioticos || !respuestaAntibioticos.success) {
             throw new Error((respuestaAntibioticos && respuestaAntibioticos.error) || 'No se pudo cargar el catálogo de antibióticos.');
         }
+        if (!respuestaPerfiles || !respuestaPerfiles.success) {
+            throw new Error((respuestaPerfiles && respuestaPerfiles.error) || 'No se pudo cargar la lista de perfiles.');
+        }
         antibioticos = respuestaAntibioticos.antibioticos || [];
+        perfilesAdmin = respuestaPerfiles.perfiles || [];
         examenes = (respuesta.examenes || []).filter(function(examen) {
             var componenteTipoSanguineo = examen.id === 'grupo_sanguineo' ||
                 examen.id === 'grupo_sanguineo_abo' ||
@@ -810,6 +816,7 @@
     }
 
     function instalarEventos() {
+        instalarEventosPerfil();
         elemento('btnNuevoExamen').addEventListener('click', function() { abrirFormulario(null); });
         elemento('btnAgregarAntigenoCatalogo').addEventListener('click', function() {
             agregarFilaAntigenoCatalogo({});
@@ -939,6 +946,634 @@
             antigenosCatalogoModificados = false;
             permitirCerrarCatalogo = false;
             limpiarError();
+        });
+    }
+
+    var perfilesAdmin = [];
+    var componentesPerfil = [];
+    var perfilEditando = null;
+    var perfilModal = null;
+    var selectorComponenteModal = null;
+    var examenesDisponibles = [];
+    var categoriasDisponibles = [];
+
+    function estadoPerfilBadge(activo) {
+        return activo ? '<span class="badge bg-success">Activo</span>' : '<span class="badge bg-secondary">Inactivo</span>';
+    }
+
+    function renderizarPerfiles() {
+        var tbody = elemento('tablaCatalogoPerfiles');
+        tbody.textContent = '';
+        var perfiles = perfilesAdmin.slice().sort(function(a, b) {
+            return a.nombre.localeCompare(b.nombre, 'es');
+        });
+
+        if (perfiles.length === 0) {
+            var filaVacia = document.createElement('tr');
+            var mensaje = crearCelda('No hay perfiles configurados.', 'text-center text-muted py-4');
+            mensaje.colSpan = 5;
+            filaVacia.appendChild(mensaje);
+            tbody.appendChild(filaVacia);
+            return;
+        }
+
+        perfiles.forEach(function(perfil) {
+            var fila = document.createElement('tr');
+            fila.setAttribute('data-perfil-id', perfil.id);
+
+            var nombreCell = document.createElement('td');
+            var nombreLink = document.createElement('span');
+            nombreLink.className = 'fw-semibold';
+            nombreLink.textContent = perfil.nombre;
+            nombreCell.appendChild(nombreLink);
+            if (perfil.area) {
+                var areaSpan = document.createElement('span');
+                areaSpan.className = 'd-block small text-muted';
+                areaSpan.textContent = perfil.area;
+                nombreCell.appendChild(areaSpan);
+            }
+            fila.appendChild(nombreCell);
+
+            var compCell = document.createElement('td');
+            var comps = (perfil.componentes || []).slice().sort(function(a, b) {
+                return (a.orden || 0) - (b.orden || 0);
+            });
+            comps.forEach(function(comp, idx) {
+                var badge = document.createElement('span');
+                badge.className = 'badge bg-light text-dark border';
+                badge.textContent = comp.nombre;
+                if (comp.calculado) {
+                    badge.classList.add('bg-info', 'text-dark');
+                    badge.title = 'Calculado: ' + (comp.formula || '');
+                }
+                compCell.appendChild(badge);
+                if (idx < comps.length - 1) compCell.appendChild(document.createTextNode(', '));
+            });
+            fila.appendChild(compCell);
+
+            var countCell = document.createElement('td');
+            countCell.className = 'text-center';
+            var countBadge = document.createElement('span');
+            countBadge.className = 'catalogo-perfil-count';
+            var total = comps.length;
+            countBadge.textContent = total + (total === 1 ? ' examen' : ' exámenes');
+            countCell.appendChild(countBadge);
+            fila.appendChild(countCell);
+
+            var estadoCell = document.createElement('td');
+            estadoCell.className = 'text-center';
+            estadoCell.innerHTML = estadoPerfilBadge(perfil.activo);
+            fila.appendChild(estadoCell);
+
+            var accCell = document.createElement('td');
+            accCell.className = 'text-end text-nowrap';
+            accCell.appendChild(crearBoton('bi bi-pencil', 'Editar perfil', 'btn-warning', 'editar-perfil', perfil.id));
+            accCell.appendChild(crearBoton(
+                perfil.activo ? 'bi bi-toggle-on' : 'bi bi-toggle-off',
+                perfil.activo ? 'Desactivar perfil' : 'Activar perfil',
+                perfil.activo ? 'btn-success' : 'btn-secondary',
+                'estado-perfil',
+                perfil.id
+            ));
+            accCell.appendChild(crearBoton('bi bi-trash', 'Eliminar perfil', 'btn-danger', 'eliminar-perfil', perfil.id));
+            fila.appendChild(accCell);
+            tbody.appendChild(fila);
+        });
+    }
+
+    function renderizar() {
+        renderizarCategorias();
+        renderizarAcordeon();
+        renderizarAntibioticos();
+        renderizarPerfiles();
+    }
+
+    function cargarExamenesParaSelector() {
+        var vistos = new Set();
+        examenesDisponibles = [];
+        examenes.forEach(function(examen) {
+            if (!vistos.has(examen.id)) {
+                vistos.add(examen.id);
+                var refMin = examen.ref_min !== undefined ? examen.ref_min : examen.refMin;
+                var refMax = examen.ref_max !== undefined ? examen.ref_max : examen.refMax;
+                examenesDisponibles.push({
+                    id: examen.id,
+                    nombre: examen.nombre,
+                    area: examen.categoria || '',
+                    unidad: examen.unidad || '',
+                    tipo: examen.tipo || 'numerico',
+                    refMin: refMin != null ? refMin : null,
+                    refMax: refMax != null ? refMax : null,
+                    refTexto: examen.ref_texto || ''
+                });
+            }
+        });
+        categoriasDisponibles = Array.from(new Set(examenesDisponibles.map(function(e) { return e.area; }))).sort();
+        var selectCat = elemento('selectorCategoriaComponente');
+        selectCat.innerHTML = '<option value="">Todas las categorías</option>';
+        categoriasDisponibles.forEach(function(cat) {
+            var op = document.createElement('option');
+            op.value = cat;
+            op.textContent = cat;
+            selectCat.appendChild(op);
+        });
+        renderizarListaComponentesDisponibles();
+    }
+
+    function renderizarListaComponentesDisponibles() {
+        var contenedor = elemento('listaComponentesDisponibles');
+        contenedor.textContent = '';
+        var termino = (elemento('selectorBuscarComponente').value || '').trim().toLocaleLowerCase();
+        var cat = elemento('selectorCategoriaComponente').value;
+
+        var filtrados = examenesDisponibles.filter(function(e) {
+            var coincideCat = !cat || e.area === cat;
+            var texto = [e.id, e.nombre, e.area].join(' ').toLocaleLowerCase();
+            return coincideCat && (!termino || texto.indexOf(termino) !== -1);
+        });
+
+        var yaEnPerfil = new Set(componentesPerfil.map(function(c) { return c.codigo; }));
+
+        if (filtrados.length === 0) {
+            var vacio = document.createElement('div');
+            vacio.className = 'list-group-item text-muted text-center py-3';
+            vacio.textContent = 'No se encontraron exámenes disponibles.';
+            contenedor.appendChild(vacio);
+            return;
+        }
+
+        filtrados.forEach(function(examen) {
+            var yaExiste = yaEnPerfil.has(examen.id);
+            var item = document.createElement('div');
+            item.className = 'list-group-item list-group-item-action d-flex justify-content-between align-items-center';
+            var info = document.createElement('div');
+            var codigo = document.createElement('div');
+            codigo.className = 'small text-muted';
+            codigo.textContent = examen.id;
+            var nombre = document.createElement('div');
+            nombre.className = 'fw-semibold';
+            nombre.textContent = examen.nombre;
+            var area = document.createElement('div');
+            area.className = 'small text-secondary';
+            area.textContent = examen.area;
+            info.appendChild(codigo);
+            info.appendChild(nombre);
+            info.appendChild(area);
+            item.appendChild(info);
+            if (!yaExiste) {
+                var btnAgregar = document.createElement('button');
+                btnAgregar.type = 'button';
+                btnAgregar.className = 'btn btn-sm btn-outline-primary';
+                btnAgregar.textContent = 'Agregar';
+                btnAgregar.addEventListener('click', function() {
+                    agregarComponentePerfilDesdeCatalogo(examen);
+                    selectorComponenteModal.hide();
+                });
+                item.appendChild(btnAgregar);
+            } else {
+                var badge = document.createElement('span');
+                badge.className = 'badge bg-success';
+                badge.textContent = 'Incluido';
+                item.appendChild(badge);
+            }
+            contenedor.appendChild(item);
+        });
+    }
+
+    function agregarComponentePerfilDesdeCatalogo(examen) {
+        var yaExiste = componentesPerfil.find(function(c) { return c.codigo === examen.id; });
+        if (yaExiste) return;
+
+        var esRelacion = examen.id === 'relacion_ct_hdl';
+        var componente = {
+            codigo: examen.id,
+            nombre: examen.nombre,
+            unidad: examen.unidad || '',
+            tipo: esRelacion ? 'calculado' : (examen.tipo || 'numerico'),
+            grupo: '',
+            refMin: examen.refMin != null ? examen.refMin : null,
+            refMax: examen.refMax != null ? examen.refMax : null,
+            refTexto: examen.refTexto || '',
+            orden: componentesPerfil.length,
+            grupo_perfil: '',
+            calculado: esRelacion,
+            formula: esRelacion ? 'colesterol_total / colesterol_hdl' : ''
+        };
+        componentesPerfil.push(componente);
+        renderizarComponentesPerfil();
+        actualizarInfoRelacion();
+    }
+
+    function agregarFilaComponentePerfil(componente) {
+        var tbody = elemento('tablaComponentesPerfil');
+        var fila = document.createElement('tr');
+        fila.setAttribute('data-orden', componente.orden);
+
+        var celdaCodigo = document.createElement('td');
+        var selectCodigo = document.createElement('select');
+        selectCodigo.className = 'form-select form-select-sm';
+        selectCodigo.setAttribute('data-field', 'codigo');
+        examenesDisponibles.forEach(function(examen) {
+            var op = document.createElement('option');
+            op.value = examen.id;
+            op.textContent = examen.id + ' - ' + examen.nombre;
+            if (examen.id === componente.codigo) op.selected = true;
+            selectCodigo.appendChild(op);
+        });
+        var opcionNueva = document.createElement('option');
+        opcionNueva.value = '__nuevo__';
+        opcionNueva.textContent = '+ Nuevo examen...';
+        selectCodigo.appendChild(opcionNueva);
+        selectCodigo.value = componente.codigo;
+        selectCodigo.addEventListener('change', function() {
+            if (this.value === '__nuevo__') {
+                this.value = componente.codigo;
+                return;
+            }
+            var ex = examenesDisponibles.find(function(e) { return e.id === this.value; });
+            if (ex) {
+                componente.codigo = ex.id;
+                componente.nombre = ex.nombre;
+                componente.unidad = ex.unidad || '';
+                componente.tipo = ex.tipo || 'numerico';
+                componente.refMin = ex.refMin != null ? ex.refMin : null;
+                componente.refMax = ex.refMax != null ? ex.refMax : null;
+                componente.refTexto = ex.refTexto || '';
+                componente.calculado = ex.id === 'relacion_ct_hdl';
+                componente.formula = ex.id === 'relacion_ct_hdl' ? 'colesterol_total / colesterol_hdl' : '';
+                renderizarComponentesPerfil();
+                actualizarInfoRelacion();
+            }
+        });
+        celdaCodigo.appendChild(selectCodigo);
+        fila.appendChild(celdaCodigo);
+
+        var celdaNombre = document.createElement('td');
+        var inputNombre = document.createElement('input');
+        inputNombre.type = 'text';
+        inputNombre.className = 'form-control form-control-sm';
+        inputNombre.value = componente.nombre;
+        inputNombre.placeholder = 'Nombre del componente';
+        inputNombre.addEventListener('input', function() { componente.nombre = this.value.trim(); });
+        celdaNombre.appendChild(inputNombre);
+        fila.appendChild(celdaNombre);
+
+        var celdaUnidad = document.createElement('td');
+        var inputUnidad = document.createElement('input');
+        inputUnidad.type = 'text';
+        inputUnidad.className = 'form-control form-control-sm';
+        inputUnidad.value = componente.unidad;
+        inputUnidad.placeholder = 'Unidad';
+        inputUnidad.addEventListener('input', function() { componente.unidad = this.value.trim(); });
+        celdaUnidad.appendChild(inputUnidad);
+        fila.appendChild(celdaUnidad);
+
+        var celdaTipo = document.createElement('td');
+        var selectTipo = document.createElement('select');
+        selectTipo.className = 'form-select form-select-sm';
+        ['numerico', 'texto', 'calculado', 'seleccion_unica'].forEach(function(t) {
+            var op = document.createElement('option');
+            op.value = t;
+            op.textContent = t === 'numerico' ? 'Cuantitativo' : (t === 'texto' ? 'Cualitativo' : (t === 'calculado' ? 'Calculado' : 'Selección única'));
+            if (t === componente.tipo) op.selected = true;
+            selectTipo.appendChild(op);
+        });
+        selectTipo.addEventListener('change', function() {
+            componente.tipo = this.value;
+            if (this.value === 'calculado') {
+                componente.calculado = true;
+            } else {
+                componente.calculado = false;
+                componente.formula = '';
+            }
+            actualizarInfoRelacion();
+        });
+        celdaTipo.appendChild(selectTipo);
+        fila.appendChild(celdaTipo);
+
+        var celdaGrupo = document.createElement('td');
+        var inputGrupo = document.createElement('input');
+        inputGrupo.type = 'text';
+        inputGrupo.className = 'form-control form-control-sm';
+        inputGrupo.value = componente.grupo || '';
+        inputGrupo.placeholder = 'Grupo';
+        inputGrupo.addEventListener('input', function() { componente.grupo = this.value.trim(); });
+        celdaGrupo.appendChild(inputGrupo);
+        fila.appendChild(celdaGrupo);
+
+        var celdaOrden = document.createElement('td');
+        celdaOrden.className = 'text-center';
+        var inputOrden = document.createElement('input');
+        inputOrden.type = 'number';
+        inputOrden.className = 'form-control form-control-sm text-center';
+        inputOrden.min = 0;
+        inputOrden.value = componente.orden;
+        inputOrden.style.width = '45px';
+        inputOrden.addEventListener('input', function() {
+            var v = parseInt(this.value, 10) || 0;
+            componente.orden = v;
+        });
+        celdaOrden.appendChild(inputOrden);
+        fila.appendChild(celdaOrden);
+
+        var celdaAcciones = document.createElement('td');
+        celdaAcciones.className = 'text-end';
+        var btnSubir = document.createElement('button');
+        btnSubir.type = 'button';
+        btnSubir.className = 'btn btn-sm btn-outline-secondary me-1';
+        btnSubir.title = 'Subir';
+        btnSubir.innerHTML = '<i class="bi bi-arrow-up" aria-hidden="true"></i>';
+        btnSubir.addEventListener('click', function() {
+            var idx = componentesPerfil.indexOf(componente);
+            if (idx > 0) {
+                componentesPerfil.splice(idx, 1);
+                componentesPerfil.splice(idx - 1, 0, componente);
+                renderizarComponentesPerfil();
+            }
+        });
+        var btnBajar = document.createElement('button');
+        btnBajar.type = 'button';
+        btnBajar.className = 'btn btn-sm btn-outline-secondary me-1';
+        btnBajar.title = 'Bajar';
+        btnBajar.innerHTML = '<i class="bi bi-arrow-down" aria-hidden="true"></i>';
+        btnBajar.addEventListener('click', function() {
+            var idx = componentesPerfil.indexOf(componente);
+            if (idx < componentesPerfil.length - 1) {
+                componentesPerfil.splice(idx, 1);
+                componentesPerfil.splice(idx + 1, 0, componente);
+                renderizarComponentesPerfil();
+            }
+        });
+        var btnEliminar = document.createElement('button');
+        btnEliminar.type = 'button';
+        btnEliminar.className = 'btn btn-sm btn-outline-danger';
+        btnEliminar.title = 'Eliminar componente';
+        btnEliminar.innerHTML = '<i class="bi bi-trash" aria-hidden="true"></i>';
+        btnEliminar.addEventListener('click', function() {
+            var idx = componentesPerfil.indexOf(componente);
+            if (idx !== -1) componentesPerfil.splice(idx, 1);
+            renderizarComponentesPerfil();
+            actualizarInfoRelacion();
+        });
+        celdaAcciones.appendChild(btnSubir);
+        celdaAcciones.appendChild(btnBajar);
+        celdaAcciones.appendChild(btnEliminar);
+        fila.appendChild(celdaAcciones);
+
+        tbody.appendChild(fila);
+    }
+
+    function renderizarComponentesPerfil() {
+        var tbody = elemento('tablaComponentesPerfil');
+        tbody.textContent = '';
+        var ordenados = componentesPerfil.slice().sort(function(a, b) {
+            return (a.orden || 0) - (b.orden || 0);
+        });
+        ordenados.forEach(function(comp, idx) {
+            comp.orden = idx;
+            agregarFilaComponentePerfil(comp);
+        });
+    }
+
+    function agregarFilaComponenteVacia() {
+        var nuevo = {
+            codigo: '',
+            nombre: '',
+            unidad: '',
+            tipo: 'numerico',
+            grupo: '',
+            refMin: null,
+            refMax: null,
+            refTexto: '',
+            orden: componentesPerfil.length,
+            grupo_perfil: '',
+            calculado: false,
+            formula: ''
+        };
+        componentesPerfil.push(nuevo);
+        renderizarComponentesPerfil();
+    }
+
+    function leerComponentesPerfil() {
+        var filas = elemento('tablaComponentesPerfil').querySelectorAll('tr');
+        var resultado = [];
+        filas.forEach(function(fila, idx) {
+            var selectCodigo = fila.querySelector('select[data-field="codigo"]');
+            var inputNombre = fila.querySelector('input[type="text"]');
+            var inputUnidad = fila.querySelectorAll('input[type="text"]')[1];
+            var selectTipo = fila.querySelector('select:not([data-field])');
+            var inputGrupo = fila.querySelectorAll('input[type="text"]')[2];
+            var inputOrden = fila.querySelector('input[type="number"]');
+
+            var codigo = selectCodigo ? selectCodigo.value : '';
+            var nombre = inputNombre ? inputNombre.value.trim() : '';
+            var unidad = inputUnidad ? inputUnidad.value.trim() : '';
+            var tipo = selectTipo ? selectTipo.value : 'numerico';
+            var grupo = inputGrupo ? inputGrupo.value.trim() : '';
+            var orden = inputOrden ? parseInt(inputOrden.value, 10) || idx : idx;
+
+            if (!codigo || !nombre) {
+                throw new Error('El componente en la fila ' + (idx + 1) + ' debe tener código y nombre.');
+            }
+
+            resultado.push({
+                codigo: codigo,
+                nombre: nombre,
+                unidad: unidad,
+                tipo: tipo,
+                grupo: grupo,
+                refMin: null,
+                refMax: null,
+                refTexto: '',
+                orden: orden,
+                grupo_perfil: grupo,
+                calculado: tipo === 'calculado',
+                formula: tipo === 'calculado' ? 'colesterol_total / colesterol_hdl' : ''
+            });
+        });
+        return resultado;
+    }
+
+    function actualizarInfoRelacion() {
+        var info = elemento('perfilCalculadoInfo');
+        var estado = elemento('perfilEstadoRelacion');
+        var tieneCT = componentesPerfil.some(function(c) { return c.codigo === 'colesterol_total'; });
+        var tieneHDL = componentesPerfil.some(function(c) { return c.codigo === 'colesterol_hdl'; });
+        var tieneRelacion = componentesPerfil.some(function(c) { return c.codigo === 'relacion_ct_hdl'; });
+
+        if (!info) return;
+        if (tieneCT && tieneHDL) {
+            info.classList.remove('d-none');
+            if (tieneRelacion) {
+                estado.textContent = '<span class="badge bg-success">Relación CT/HDL configurada</span>';
+            } else {
+                estado.textContent = '<span class="badge bg-warning text-dark">Agrega "Relación CT/HDL" como componente calculado</span>';
+            }
+        } else {
+            info.classList.add('d-none');
+            estado.textContent = '';
+        }
+    }
+
+    function abrirPerfilModal(perfil) {
+        perfilEditando = perfil || null;
+        limpiarErrorPerfil();
+        elemento('modalPerfilTitulo').textContent = perfil ? 'Editar perfil' : 'Nuevo perfil';
+        elemento('btnGuardarPerfilCatalogo').innerHTML = '<i class="bi bi-save me-1"></i>Guardar perfil';
+
+        elemento('perfilId').value = perfil ? perfil.id : '';
+        elemento('perfilId').readOnly = !!perfil;
+        elemento('perfilNombre').value = perfil ? perfil.nombre : '';
+        elemento('perfilArea').value = perfil ? (perfil.area || 'Perfiles') : 'Perfiles';
+
+        componentesPerfil = (perfil && Array.isArray(perfil.componentes) ? perfil.componentes : []).map(function(c) {
+            return Object.assign({}, c);
+        });
+        renderizarComponentesPerfil();
+        actualizarInfoRelacion();
+
+        perfilModal.show();
+        if (!perfil) elemento('perfilNombre').focus();
+    }
+
+    function limpiarErrorPerfil() {
+        var err = elemento('perfilFormularioError');
+        err.textContent = '';
+        err.classList.add('d-none');
+    }
+
+    function informarErrorPerfil(mensaje) {
+        var err = elemento('perfilFormularioError');
+        err.textContent = mensaje;
+        err.classList.remove('d-none');
+    }
+
+    async function guardarPerfilFormulario(event) {
+        event.preventDefault();
+        limpiarErrorPerfil();
+        var boton = elemento('btnGuardarPerfilCatalogo');
+        boton.disabled = true;
+        try {
+            var datos = {
+                id: elemento('perfilId').value.trim(),
+                nombre: elemento('perfilNombre').value.trim(),
+                area: elemento('perfilArea').value.trim() || 'Perfiles',
+                componentes: leerComponentesPerfil()
+            };
+            if (perfilEditando) datos.id = perfilEditando.id;
+            var respuesta = await window.api.guardarPerfilCatalogo(datos);
+            if (!respuesta || !respuesta.success) {
+                throw new Error((respuesta && respuesta.error) || 'No se pudo guardar el perfil.');
+            }
+            perfilModal.hide();
+            await cargarPerfilesAdmin();
+            if (window.refrescarCatalogoDesdeSQLite) await window.refrescarCatalogoDesdeSQLite();
+            mostrarToast('El perfil "' + datos.nombre + '" se guardó correctamente.', 'success');
+        } catch (error) {
+            informarErrorPerfil(error.message || 'No se pudo guardar el perfil.');
+        } finally {
+            boton.disabled = false;
+        }
+    }
+
+    async function cargarPerfilesAdmin() {
+        var respuesta = await window.api.obtenerPerfilesCatalogoAdmin();
+        if (!respuesta || !respuesta.success) {
+            throw new Error((respuesta && respuesta.error) || 'No se pudo cargar la lista de perfiles.');
+        }
+        perfilesAdmin = respuesta.perfiles || [];
+        renderizarPerfilesAdmin();
+    }
+
+    async function cambiarEstadoPerfil(id, activo) {
+        var perfil = perfilesAdmin.find(function(item) { return item.id === id; });
+        if (!perfil) return;
+        if (!activo) {
+            var confirmado = await window.Notifications.confirm({
+                title: 'Confirmar',
+                message: '¿Desactivar "' + perfil.nombre + '"? Dejará de aparecer en nuevas órdenes.',
+                type: 'warning',
+                confirmText: 'Sí, desactivar',
+                cancelText: 'Cancelar'
+            });
+            if (!confirmado) return;
+        }
+        try {
+            var respuesta = await window.api.actualizarEstadoPerfilCatalogo({ id: id, activo: activo });
+            if (!respuesta || !respuesta.success) {
+                throw new Error((respuesta && respuesta.error) || 'No se pudo actualizar el estado del perfil.');
+            }
+            await cargarPerfilesAdmin();
+            if (window.refrescarCatalogoDesdeSQLite) await window.refrescarCatalogoDesdeSQLite();
+            mostrarToast(activo ? 'Perfil activado.' : 'Perfil desactivado.', 'success');
+        } catch (error) {
+            mostrarToast(error.message || 'No se pudo actualizar el estado del perfil.', 'danger');
+        }
+    }
+
+    async function eliminarPerfil(id) {
+        var perfil = perfilesAdmin.find(function(item) { return item.id === id; });
+        if (!perfil) return;
+        var confirmado = await window.Notifications.confirm({
+            title: 'Confirmar',
+            message: '¿Eliminar permanentemente "' + perfil.nombre + '" del catálogo?',
+            type: 'warning',
+            confirmText: 'Sí, eliminar',
+            cancelText: 'Cancelar'
+        });
+        if (!confirmado) return;
+        try {
+            var respuesta = await window.api.eliminarPerfilCatalogo({ id: id });
+            if (!respuesta || !respuesta.success) {
+                throw new Error((respuesta && respuesta.error) || 'No se pudo eliminar el perfil.');
+            }
+            await cargarPerfilesAdmin();
+            if (window.refrescarCatalogoDesdeSQLite) await window.refrescarCatalogoDesdeSQLite();
+            mostrarToast('El perfil "' + perfil.nombre + '" fue eliminado.', 'success');
+        } catch (error) {
+            mostrarToast(error.message || 'No se pudo eliminar el perfil.', 'danger');
+        }
+    }
+
+    function instalarEventosPerfil() {
+        elemento('btnNuevoPerfil').addEventListener('click', function() { abrirPerfilModal(null); });
+        elemento('btnAgregarComponentePerfil').addEventListener('click', function() {
+            cargarExamenesParaSelector();
+            selectorComponenteModal.show();
+        });
+        elemento('selectorBuscarComponente').addEventListener('input', renderizarListaComponentesDisponibles);
+        elemento('selectorCategoriaComponente').addEventListener('change', renderizarListaComponentesDisponibles);
+        elemento('formPerfilCatalogo').addEventListener('submit', guardarPerfilFormulario);
+        elemento('perfilId').addEventListener('input', function() {
+            this.value = this.value.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')
+                .replace(/^[^a-z]+/, '');
+        });
+        var modalPerfilEl = elemento('modalPerfilCatalogo');
+        if (!perfilModal) perfilModal = new bootstrap.Modal(modalPerfilEl);
+        var modalSelectorEl = elemento('modalSelectorComponente');
+        if (!selectorComponenteModal) selectorComponenteModal = new bootstrap.Modal(modalSelectorEl);
+        modalPerfilEl.addEventListener('hidden.bs.modal', function() {
+            elemento('formPerfilCatalogo').reset();
+            elemento('tablaComponentesPerfil').textContent = '';
+            componentesPerfil = [];
+            perfilEditando = null;
+            limpiarErrorPerfil();
+        });
+        elemento('catalogoAcordeones').addEventListener('click', function(event) {
+            var boton = event.target.closest('[data-action]');
+            if (!boton) return;
+            var accion = boton.getAttribute('data-action');
+            var id = boton.getAttribute('data-id');
+            if (accion === 'editar-perfil') {
+                var perfil = perfilesAdmin.find(function(p) { return p.id === id; });
+                if (perfil) abrirPerfilModal(perfil);
+            }
+            if (accion === 'estado-perfil') {
+                var perfil = perfilesAdmin.find(function(p) { return p.id === id; });
+                if (perfil) cambiarEstadoPerfil(id, !perfil.activo);
+            }
+            if (accion === 'eliminar-perfil') eliminarPerfil(id);
         });
     }
 

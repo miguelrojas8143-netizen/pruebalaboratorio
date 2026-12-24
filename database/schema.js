@@ -115,7 +115,8 @@ CREATE TABLE IF NOT EXISTS perfiles (
     id     TEXT PRIMARY KEY,
     nombre TEXT NOT NULL,
     area   TEXT NOT NULL DEFAULT 'Perfiles',
-    orden  INTEGER NOT NULL DEFAULT 0
+    orden  INTEGER NOT NULL DEFAULT 0,
+    activo INTEGER NOT NULL DEFAULT 1
 );
 
 CREATE TABLE IF NOT EXISTS perfiles_examenes (
@@ -123,6 +124,8 @@ CREATE TABLE IF NOT EXISTS perfiles_examenes (
     examen_id TEXT NOT NULL,
     orden     INTEGER NOT NULL DEFAULT 0,
     grupo     TEXT NOT NULL DEFAULT '',
+    calculado INTEGER NOT NULL DEFAULT 0,
+    formula   TEXT NOT NULL DEFAULT '',
     PRIMARY KEY (perfil_id, examen_id),
     FOREIGN KEY (perfil_id) REFERENCES perfiles(id) ON DELETE CASCADE ON UPDATE CASCADE,
     FOREIGN KEY (examen_id) REFERENCES examenes(id) ON DELETE CASCADE ON UPDATE CASCADE
@@ -260,6 +263,15 @@ function crearEsquemaCatalogo(db) {
         if (!columnasDe(db, 'examenes').some(function(c) { return c.name === 'origen'; })) {
             db.exec("ALTER TABLE examenes ADD COLUMN origen TEXT NOT NULL DEFAULT 'base'");
         }
+        if (!columnasDe(db, 'perfiles').some(function(c) { return c.name === 'activo'; })) {
+            db.exec('ALTER TABLE perfiles ADD COLUMN activo INTEGER NOT NULL DEFAULT 1');
+        }
+        if (!columnasDe(db, 'perfiles_examenes').some(function(c) { return c.name === 'calculado'; })) {
+            db.exec('ALTER TABLE perfiles_examenes ADD COLUMN calculado INTEGER NOT NULL DEFAULT 0');
+        }
+        if (!columnasDe(db, 'perfiles_examenes').some(function(c) { return c.name === 'formula'; })) {
+            db.exec('ALTER TABLE perfiles_examenes ADD COLUMN formula TEXT NOT NULL DEFAULT \'\'');
+        }
         db.exec(DDL_VISTAS);
     } finally {
         db.pragma('foreign_keys = ON');
@@ -369,10 +381,10 @@ function prepararConsultasCatalogo(db) {
             ORDER BY orden, id
         `),
         perfiles: db.prepare(`
-            SELECT id, nombre, area FROM perfiles ORDER BY orden, nombre
+            SELECT id, nombre, area, orden, activo FROM perfiles ORDER BY orden, nombre
         `),
         perfilesExamenes: db.prepare(`
-            SELECT perfil_id, examen_id, orden FROM perfiles_examenes
+            SELECT perfil_id, examen_id, orden, grupo, calculado, formula FROM perfiles_examenes
             ORDER BY perfil_id, orden
         `),
         catalogoVacio: db.prepare('SELECT COUNT(*) AS total FROM examenes')

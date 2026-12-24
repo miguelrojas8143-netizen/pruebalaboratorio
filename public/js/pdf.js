@@ -100,6 +100,11 @@
     function esExamenAntigenosFebriles(examen) {
         if (!examen) return false;
         var nombre = String(examen.nombre || examen.nombre_examen || '').trim().toLocaleLowerCase();
+        if (examen.id === 'azucares_reductores' ||
+            examen.examen_id === 'azucares_reductores' ||
+            examen.tipoFormulario === 'azucares_reductores' ||
+            nombre === 'azúcares reductores' ||
+            nombre === 'azucares reductores') return true;
         return examen.id === 'antigenos_febriles' ||
             examen.examen_id === 'antigenos_febriles' ||
             examen.tipoFormulario === 'antigenos_febriles' ||
@@ -121,7 +126,7 @@
         if (!datos || typeof datos !== 'object') {
             throw new Error('Los resultados guardados de antígenos febriles no contienen una lista válida.');
         }
-        var filas = Array.isArray(datos) ? datos : (datos.antigenos || []);
+        var filas = Array.isArray(datos) ? datos : (datos.antigenos || datos.azucares || []);
         if (!Array.isArray(filas)) {
             throw new Error('Los resultados guardados de antígenos febriles no contienen una lista válida.');
         }
@@ -1476,7 +1481,12 @@
                 nombre: examen.nombre_examen || '',
                 examen_id: examen.examen_id || '',
                 resultado: examen.resultado || '',
-                observaciones: examen.observaciones || ''
+                observaciones: examen.observaciones || '',
+                referencia: examen.referencia == null ? null : String(examen.referencia),
+                refMin: examen.refMin,
+                refMax: examen.refMax,
+                refTexto: examen.refTexto,
+                unidad: examen.unidad
             };
         });
     }

@@ -331,6 +331,37 @@
             columna.appendChild(unidad);
             columna.appendChild(referenciaContenedor);
         }
+
+        if (window.CalculosLipidico && window.CalculosLipidico.esCampoCalculado(examen.id)) {
+            entrada.setAttribute('data-calculado-lipidico', 'true');
+            var origenContainer = document.createElement('div');
+            origenContainer.className = 'mt-1';
+            var origenBadge = document.createElement('span');
+            origenBadge.className = 'badge ' + (window.CalculosLipidico.obtenerOrigen(examen.id) === 'manual' ? 'bg-warning' : 'bg-info') + ' small';
+            origenBadge.textContent = 'Origen: ' + (window.CalculosLipidico.obtenerOrigen(examen.id) === 'manual' ? 'Manual' : 'Automático');
+            var btnRestablecer = document.createElement('button');
+            btnRestablecer.type = 'button';
+            btnRestablecer.className = 'btn btn-outline-secondary btn-sm ms-2';
+            btnRestablecer.textContent = 'Restablecer automático';
+            btnRestablecer.onclick = function() {
+                window.CalculosLipidico.restaurarValorAutomatico(examen.id);
+                if (window.ejecutarCalculosAutomaticos) window.ejecutarCalculosAutomaticos();
+                var examenActualizado = (window.examenesOrden || []).find(function(e) { return e.id === examen.id; });
+                if (examenActualizado) {
+                    entrada.value = examenActualizado.resultado == null ? '' : String(examenActualizado.resultado);
+                }
+                origenBadge.textContent = 'Origen: Automático';
+                origenBadge.className = 'badge bg-info small';
+            };
+            entrada.addEventListener('input', function() {
+                window.CalculosLipidico.marcarValorManual(examen.id);
+                origenBadge.textContent = 'Origen: Manual';
+                origenBadge.className = 'badge bg-warning small';
+            });
+            origenContainer.appendChild(origenBadge);
+            origenContainer.appendChild(btnRestablecer);
+            columna.appendChild(origenContainer);
+        }
         fila.appendChild(columna);
         body.appendChild(fila);
 
@@ -525,6 +556,18 @@
             : examen;
         document.getElementById('modalItemsExamenTitulo').textContent = examen.nombre;
         crearFormularioIndividual(body, examen, examenConReferencias);
+        if (window.CalculosLipidico && window.CalculosLipidico.esCampoCalculado(examen.id)) {
+            var inputSimple = body.querySelector('.editor-resultado-input');
+            if (inputSimple) {
+                inputSimple.addEventListener('input', function() {
+                    if (window.ejecutarCalculosAutomaticos) window.ejecutarCalculosAutomaticos();
+                    var advertencias = window.CalculosLipidico.obtenerAdvertencias();
+                    if (advertencias.length > 0 && window.Notifications) {
+                        window.Notifications.warning(advertencias[0]);
+                    }
+                });
+            }
+        }
         modalEl.classList.add('modal-editor-individual');
         modalEl.setAttribute('data-examen-id', examenId);
         modalEl.setAttribute('data-editor-mode', 'simple');
@@ -546,6 +589,7 @@
             examen.resultado = inputSimple ? inputSimple.value.trim() : '';
             examen.referencia = referenciaSimple ? referenciaSimple.value.trim() : '';
             examen.observaciones = observacionesSimple ? observacionesSimple.value.trim() : '';
+            if (window.ejecutarCalculosAutomaticos) window.ejecutarCalculosAutomaticos();
             window.renderizarTablaExamenes();
             var modalSimple = bootstrap.Modal.getInstance(modalEl);
             if (modalSimple) modalSimple.hide();

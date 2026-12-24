@@ -1,6 +1,7 @@
 'use strict';
 
 const ID_EXAMEN = /^[a-z][a-z0-9_]{0,63}$/;
+const ID_PERFIL = /^[a-z][a-z0-9_]{0,63}$/;
 const ID_ANTIBIOTICO = /^[a-z][a-z0-9_]{0,63}$/;
 const ID_ANTIGENOS_FEBRILES = 'antigenos_febriles';
 const TIPOS_EDITABLES = new Set(['numerico', 'texto']);
@@ -259,6 +260,171 @@ function eliminarAntibioticoCatalogo(db, id) {
     return { id: id };
 }
 
+function validarPerfilCatalogo(db, datos) {
+    if (!datos || typeof datos !== 'object' || Array.isArray(datos)) {
+        throw new Error('Los datos del perfil no son válidos.');
+    }
+
+    const id = textoRequerido(datos.id, 'El código', 64);
+    if (!ID_PERFIL.test(id)) {
+        throw new Error('El código debe comenzar con una letra minúscula y solo contener letras, números o guiones bajos.');
+    }
+    const nombre = textoRequerido(datos.nombre, 'El nombre', 120);
+    const area = textoOpcional(datos.area, 'El área', 80) || 'Perfiles';
+
+    const componentes = datos.componentes;
+    if (!Array.isArray(componentes) || componentes.length === 0) {
+        throw new Error('Debe agregar al menos un componente al perfil.');
+    }
+
+    const componentesValidos = [];
+    const codigosVistos = new Set();
+    componentes.forEach(function(componente, indice) {
+        if (!componente || typeof componente !== 'object' || Array.isArray(componente)) {
+            throw new Error('El componente ' + (indice + 1) + ' no es válido.');
+        }
+        const codigo = textoRequerido(componente.codigo, 'El código del componente ' + (indice + 1), 64);
+        if (!ID_EXAMEN.test(codigo)) {
+            throw new Error('El código del componente ' + (indice + 1) + ' no es válido.');
+        }
+        if (codigosVistos.has(codigo)) {
+            throw new Error('El componente "' + codigo + '" está duplicado en el perfil.');
+        }
+        codigosVistos.add(codigo);
+
+        const nombreComponente = textoRequerido(componente.nombre, 'El nombre del componente ' + (indice + 1), 120);
+        const unidad = textoOpcional(componente.unidad, 'La unidad del componente ' + (indice + 1), 40);
+        const tipo = textoOpcional(componente.tipo, 'El tipo del componente ' + (indice + 1), 40) || 'numerico';
+        const grupo = textoOpcional(componente.grupo, 'El grupo del componente ' + (indice + 1), 80) || '';
+        const refMin = numeroOpcional(componente.refMin, 'La referencia mínima del componente ' + (indice + 1));
+        const refMax = numeroOpcional(componente.refMax, 'La referencia máxima del componente ' + (indice + 1));
+        if (refMin !== null && refMax !== null && refMin > refMax) {
+            throw new Error('La referencia mínima no puede superar la máxima en el componente "' + nombreComponente + '".');
+        }
+        const refTexto = textoOpcional(componente.refTexto, 'La referencia del componente ' + (indice + 1), 240);
+        const calculado = !!componente.calculado;
+        const formula = textoOpcional(componente.formula, 'La fórmula del componente ' + (indice + 1), 240);
+
+        componentesValidos.push({
+            codigo: codigo,
+            nombre: nombreComponente,
+            unidad: unidad,
+            tipo: tipo,
+            grupo: grupo,
+            refMin: refMin,
+            refMax: refMax,
+            refTexto: refTexto,
+            orden: indice,
+            grupo_perfil: grupo,
+            calculado: calculado,
+            formula: formula
+        });
+    });
+
+    const existente = db.prepare('SELECT id, nombre, area, activo FROM perfiles WHERE id = ?').get(id);
+    return {
+        id: id,
+        nombre: nombre,
+        area: area,
+        componentes: componentesValidos,
+        existente: existente
+    };
+}
+
+function guardarPerfilCatalogo(db, datos) {
+    const guardar = db.transaction(function() {
+        const perfil = validarPerfilCatalogo(db, datos);
+
+        if (perfil.existente) {
+            db.prepare(`
+                UPDATE perfiles
+                SET nombre = ?, area = ?
+                WHERE id = ?
+            `).run(perfil.nombre, perfil.area, perfil.id);
+        } else {
+            db.prepare(`
+                INSERT INTO perfiles (id, nombre, area, orden, activo)
+                VALUES (?, ?, ?, COALESCE((SELECT MAX(orden) + 1 FROM perfiles), 0), 1)
+            `).run(perfil.id, perfil.nombre, perfil.area);
+        }
+
+        db.prepare('DELETE FROM perfiles_examenes WHERE perfil_id = ?').run(perfil.id);
+        const insertarMiembro = db.prepare(`
+            INSERT INTO perfiles_examenes (perfil_id, examen_id, orden, grupo, calculado, formula)
+            VALUES (?, ?, ?, ?, ?, ?)
+        `);
+        perfil.componentes.forEach(function(componente) {
+            insertarMiembro.run(perfil.id, componente.codigo, componente.orden, componente.grupo_perfil,
+                componente.calculado ? 1 : 0, componente.formula || '');
+        });
+
+        return db.prepare(`
+            SELECT id, nombre, area, orden, activo FROM perfiles WHERE id = ?
+        `).get(perfil.id);
+    });
+
+    return guardar();
+}
+
+function actualizarEstadoPerfilCatalogo(db, id, activo) {
+    if (typeof id !== 'string' || !ID_PERFIL.test(id)) throw new Error('El código del perfil no es válido.');
+    if (typeof activo !== 'boolean') throw new Error('El estado solicitado no es válido.');
+    const resultado = db.prepare('UPDATE perfiles SET activo = ? WHERE id = ?').run(activo ? 1 : 0, id);
+    if (resultado.changes === 0) throw new Error('No existe el perfil "' + id + '".');
+    return { id: id, activo: activo };
+}
+
+function eliminarPerfilCatalogo(db, id) {
+    if (typeof id !== 'string' || !ID_PERFIL.test(id)) throw new Error('El código del perfil no es válido.');
+    const resultado = db.prepare('DELETE FROM perfiles WHERE id = ?').run(id);
+    if (resultado.changes === 0) throw new Error('No existe el perfil "' + id + '".');
+    return { id: id };
+}
+
+function listarPerfilesCatalogoAdmin(db) {
+    const perfiles = db.prepare(`
+        SELECT p.id, p.nombre, p.area, p.orden, p.activo,
+               COUNT(pe.examen_id) AS total_componentes
+        FROM perfiles p
+        LEFT JOIN perfiles_examenes pe ON pe.perfil_id = p.id
+        GROUP BY p.id
+        ORDER BY p.orden, p.nombre
+    `).all();
+
+    const componentesPorPerfil = {};
+    const filasComponentes = db.prepare(`
+        SELECT pe.perfil_id, pe.examen_id, pe.orden, pe.grupo, pe.calculado, pe.formula,
+               e.nombre AS nombre_examen, e.unidad, e.tipo,
+               e.ref_min, e.ref_max, e.ref_texto
+        FROM perfiles_examenes pe
+        JOIN examenes e ON e.id = pe.examen_id
+        ORDER BY pe.perfil_id, pe.orden
+    `).all();
+    filasComponentes.forEach(function(fila) {
+        if (!componentesPorPerfil[fila.perfil_id]) componentesPorPerfil[fila.perfil_id] = [];
+        componentesPorPerfil[fila.perfil_id].push({
+            codigo: fila.examen_id,
+            nombre: fila.nombre_examen,
+            unidad: fila.unidad || '',
+            tipo: fila.tipo || 'numerico',
+            grupo: fila.grupo || '',
+            refMin: fila.ref_min,
+            refMax: fila.ref_max,
+            refTexto: fila.ref_texto || '',
+            orden: fila.orden,
+            grupo_perfil: fila.grupo || '',
+            calculado: !!fila.calculado,
+            formula: fila.formula || ''
+        });
+    });
+
+    return perfiles.map(function(perfil) {
+        return Object.assign({}, perfil, {
+            componentes: componentesPorPerfil[perfil.id] || []
+        });
+    });
+}
+
 module.exports = {
     guardarExamenCatalogo,
     actualizarEstadoExamenCatalogo,
@@ -266,5 +432,9 @@ module.exports = {
     listarAntibioticosCatalogo,
     guardarAntibioticoCatalogo,
     actualizarEstadoAntibioticoCatalogo,
-    eliminarAntibioticoCatalogo
+    eliminarAntibioticoCatalogo,
+    guardarPerfilCatalogo,
+    actualizarEstadoPerfilCatalogo,
+    eliminarPerfilCatalogo,
+    listarPerfilesCatalogoAdmin
 };

@@ -131,7 +131,10 @@
         }
         var esAntigenosFebriles = examen.id === 'antigenos_febriles' ||
             examen.examen_id === 'antigenos_febriles' ||
-            examen.tipoFormulario === 'antigenos_febriles';
+            examen.tipoFormulario === 'antigenos_febriles' ||
+            examen.id === 'azucares_reductores' ||
+            examen.examen_id === 'azucares_reductores' ||
+            examen.tipoFormulario === 'azucares_reductores';
 
         if (typeof resultado === 'string') {
             resultado = resultado.trim();
@@ -148,12 +151,13 @@
         }
 
         if (esAntigenosFebriles) {
-            var antigenos = Array.isArray(resultado)
+            var filas = Array.isArray(resultado)
                 ? resultado
-                : (resultado && Array.isArray(resultado.antigenos) ? resultado.antigenos : []);
-            return antigenos.some(function(antigeno) {
-                return antigeno && antigeno.resultado != null &&
-                    String(antigeno.resultado).trim() !== '';
+                : (resultado && Array.isArray(resultado.antigenos) ? resultado.antigenos :
+                    (resultado && Array.isArray(resultado.azucares) ? resultado.azucares : []));
+            return filas.some(function(fila) {
+                return fila && (String(fila.nombre || '').trim() !== '' ||
+                    (fila.resultado != null && String(fila.resultado).trim() !== ''));
             });
         }
 

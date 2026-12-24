@@ -32,5 +32,9 @@ contextBridge.exposeInMainWorld('api', {
     obtenerParametrosExamen: (examenId) => ipcRenderer.invoke('obtener-parametros-examen', examenId),
     obtenerReferencias: () => ipcRenderer.invoke('obtener-referencias'),
     obtenerPerfiles: () => ipcRenderer.invoke('obtener-perfiles'),
+    obtenerPerfilesCatalogoAdmin: () => ipcRenderer.invoke('obtener-perfiles-catalogo-admin'),
+    guardarPerfilCatalogo: (perfil) => ipcRenderer.invoke('guardar-perfil-catalogo', perfil),
+    actualizarEstadoPerfilCatalogo: (data) => ipcRenderer.invoke('actualizar-estado-perfil-catalogo', data),
+    eliminarPerfilCatalogo: (data) => ipcRenderer.invoke('eliminar-perfil-catalogo', data),
     dbStatus: () => ipcRenderer.invoke('db-status'),
 });
