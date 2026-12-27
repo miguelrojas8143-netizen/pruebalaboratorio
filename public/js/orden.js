@@ -421,6 +421,12 @@
             nuevoExamen.tipo = 'cultivo_secreciones';
             nuevoExamen.resultado = '{}';
         }
+        if (window.SecrecionModule && window.SecrecionModule.esExamenSecrecion(datos)) {
+            nuevoExamen.nombre = 'Secreción Vaginal';
+            nuevoExamen.tipoFormulario = 'secrecion_vaginal';
+            nuevoExamen.tipo = 'secrecion_vaginal';
+            nuevoExamen.resultado = '{}';
+        }
         if (datos.id === 'examen_heces' || datos.id === 'feces') {
             nuevoExamen.tipoFormulario = 'heces';
             nuevoExamen.tipo = 'heces';
@@ -656,6 +662,12 @@
                 examen.tipo = 'cultivo_secreciones';
                 var accionCultivoSecreciones = tieneResultados ? 'Editar resultados' : 'Cargar resultados';
                 fila.innerHTML = '<td class="fw-semibold">' + examen.nombre + '</td><td colspan="3"><button type="button" class="' + btnClass + '" onclick="window.FrotisVaginalModule.abrirFormularioFrotisVaginal(\'' + examen.id + '\')"><i class="bi bi-pencil-square me-1"></i>' + accionCultivoSecreciones + '</button></td><td class="text-center"><button class="btn btn-sm btn-outline-danger" onclick="window.eliminarExamen(this)" title="Eliminar examen"><i class="bi bi-trash"></i></button></td>';
+            } else if (window.SecrecionModule && window.SecrecionModule.esExamenSecrecion(examen)) {
+                examen.nombre = 'Secreción Vaginal';
+                examen.tipoFormulario = 'secrecion_vaginal';
+                examen.tipo = 'secrecion_vaginal';
+                var accionSecrecion = tieneResultados ? 'Editar resultados' : 'Cargar resultados';
+                fila.innerHTML = '<td class="fw-semibold">' + examen.nombre + '</td><td colspan="3"><button type="button" class="' + btnClass + '" onclick="window.SecrecionModule.abrirFormularioSecrecion(\'' + examen.id + '\')"><i class="bi bi-pencil-square me-1"></i>' + accionSecrecion + '</button></td><td class="text-center"><button class="btn btn-sm btn-outline-danger" onclick="window.eliminarExamen(this)" title="Eliminar examen"><i class="bi bi-trash"></i></button></td>';
             } else if (window.BaciloscopiaBkModule.esExamenBaciloscopiaBk(examen)) {
                 examen.tipoFormulario = 'baciloscopia_bk';
                 examen.tipo = 'baciloscopia_bk';
@@ -793,6 +805,17 @@
         var catalogo = window.obtenerCatalogo();
         var catalogoMap = {};
         catalogo.forEach(function(e) { catalogoMap[e.id] = e; });
+        var datosSecrecion = catalogoMap[examenId];
+        if (window.SecrecionModule && window.SecrecionModule.esExamenSecrecion(datosSecrecion)) {
+            if (window.examenesOrden.some(function(e) { return e.id === examenId; })) {
+                window.Notifications.warning('Este examen ya está en la orden.');
+                return;
+            }
+            window.examenesOrden.push(crearExamenDesdeCatalogo(datosSecrecion));
+            $('#selectorExamenes').val(null).trigger('change');
+            renderizarTablaExamenes();
+            return;
+        }
         if (examenId === 'tipo_sanguineo_completo') {
             if (['grupo_sanguineo_abo', 'factor_rh'].some(function(id) {
                 return window.examenesOrden.some(function(e) { return e.id === id; });
@@ -810,7 +833,6 @@
         if (window.App.perfiles[examenId]) {
             $("#selectorExamenes").val(null).trigger("change");
             var perfil = window.App.perfiles[examenId];
-            var esSecrecionVaginalIndividual = examenId === 'perfil_secrecion_vaginal';
             if (examenId === 'perfil_preoperatorio') {
                 window.examenesOrden = migrarExamenesBioquimicaPreoperatoria(window.examenesOrden);
             }
@@ -894,11 +916,9 @@
                     examenesPerfil.push(window.crearExamenDesdeCatalogo(merged));
                 }
             });
-            if (!esSecrecionVaginalIndividual) {
-                examenesPerfil.forEach(function(examen) {
-                    examen.grupoPerfil = grupoDeSeccionDelPerfil(examen);
-                });
-            }
+            examenesPerfil.forEach(function(examen) {
+                examen.grupoPerfil = grupoDeSeccionDelPerfil(examen);
+            });
             if (examenId === 'perfil_reumatoide') {
                 window.PerfilReumatoide.aplicarConfiguracion(examenesPerfil, window.pacienteActivo);
             }
@@ -914,8 +934,7 @@
                     e.unidad = actualizado.unidad;
                     e.grupo = actualizado.grupo;
                     e.refTexto = actualizado.refTexto;
-                    if (esSecrecionVaginalIndividual) delete e.grupoPerfil;
-                    else if (!e.grupoPerfil || e.grupoPerfil === perfil.nombre) {
+                    if (!e.grupoPerfil || e.grupoPerfil === perfil.nombre) {
                         e.grupoPerfil = actualizado.grupoPerfil;
                     }
                     if (examenId === 'perfil_reumatoide') {
@@ -967,7 +986,7 @@
                     if (examen.grupo) gruposExamenesExpandidos.add(examen.grupo);
                 });
             }
-            if (window.pacienteActivo && !esSecrecionVaginalIndividual) {
+            if (window.pacienteActivo) {
                 if (!window.pacienteActivo.perfiles) window.pacienteActivo.perfiles = [];
                 if (!window.pacienteActivo.perfiles.includes(examenId)) window.pacienteActivo.perfiles.push(examenId);
             }
@@ -1112,7 +1131,7 @@
             input.classList.remove('resultado-alto', 'resultado-bajo', 'resultado-normal');
             return;
         }
-        if (examen && (examen.tipo === 'texto' || examen.tipo === 'tipo_sanguineo' || examen.tipo === 'seleccion_unica' || examen.tipo === 'multiselect_cantidad' || examen.tipoFormulario === 'heces' || examen.tipoFormulario === 'uroanalisis' || examen.tipoFormulario === 'antibiograma' || examen.tipoFormulario === 'antigenos_febriles' || examen.tipoFormulario === 'azucares_reductores')) return;
+        if (examen && (examen.tipo === 'texto' || examen.tipo === 'tipo_sanguineo' || examen.tipo === 'seleccion_unica' || examen.tipo === 'multiselect_cantidad' || examen.tipoFormulario === 'heces' || examen.tipoFormulario === 'uroanalisis' || examen.tipoFormulario === 'antibiograma' || examen.tipoFormulario === 'antigenos_febriles' || examen.tipoFormulario === 'azucares_reductores' || examen.tipoFormulario === 'secrecion_vaginal')) return;
 
         var refMin = examen ? parseFloat(examen.refMin) : 0;
         var refMax = examen ? parseFloat(examen.refMax) : 0;

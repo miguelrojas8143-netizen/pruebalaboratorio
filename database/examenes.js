@@ -927,6 +927,7 @@ function inicializarCatalogoExamenes(db, raizProyecto) {
     if (sembrado) {
         console.log('🌱 Catálogo de exámenes sembrado desde los archivos de configuración:', sembrado);
     }
+    db.prepare('DELETE FROM perfiles WHERE id = ?').run('perfil_secrecion_vaginal');
     db.prepare(`
         UPDATE examenes
         SET nombre = 'Grupo Sanguíneo y Factor Rh'

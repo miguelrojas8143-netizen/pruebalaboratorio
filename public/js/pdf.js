@@ -606,6 +606,9 @@
         var examenCultivoSecreciones = examenes.find(function(e) {
             return window.FrotisVaginalModule.esExamenFrotisVaginal(e);
         });
+        var examenSecrecion = examenes.find(function(e) {
+            return window.SecrecionModule && window.SecrecionModule.esExamenSecrecion(e);
+        });
         var examenAntigenosFebriles = examenes.find(esExamenAntigenosFebriles);
         var antigenosFebriles = filasAntigenosFebriles(examenAntigenosFebriles);
         var antigenosFebrilesObservaciones = examenAntigenosFebriles
@@ -617,12 +620,12 @@
         var examenesNormales = examenes.filter(function(e) {
             return e !== examenesHeces && e !== examenesUro && e !== examenesAb && e !== examenUrocultivo &&
                 e !== examenHemocultivo && e !== examenBaciloscopiaBk &&
-                e !== examenCultivoSecreciones && e !== examenAntigenosFebriles &&
+                e !== examenCultivoSecreciones && e !== examenSecrecion && e !== examenAntigenosFebriles &&
                 e.id !== 'grupo_sanguineo_abo' && e.id !== 'factor_rh' &&
                 e.tipoFormulario !== 'heces' && e.tipoFormulario !== 'uroanalisis' &&
                 e.tipoFormulario !== 'antibiograma' && e.tipoFormulario !== 'urocultivo' &&
                 e.tipoFormulario !== 'hemocultivo' && e.tipoFormulario !== 'baciloscopia_bk' &&
-                e.tipoFormulario !== 'cultivo_secreciones' &&
+                e.tipoFormulario !== 'cultivo_secreciones' && e.tipoFormulario !== 'secrecion_vaginal' &&
                 e.tipoFormulario !== 'antigenos_febriles';
         });
 
@@ -874,6 +877,10 @@
             ? window.FrotisVaginalModule.normalizarDatosFrotisVaginal(examenCultivoSecreciones.resultado)
             : null;
 
+        var secrecion = examenSecrecion && window.examenTieneResultados(examenSecrecion)
+            ? window.SecrecionModule.normalizarDatosSecrecion(examenSecrecion.resultado)
+            : null;
+
         var tipoSanguineo = null;
         var aboResultado = datosTipoSanguineoGuardados.abo ||
             (examenGrupoSanguineo ? examenGrupoSanguineo.resultado : '');
@@ -894,6 +901,7 @@
             !!hemocultivo ||
             !!baciloscopia ||
             !!cultivoSecreciones ||
+            !!secrecion ||
             !!quimicaSanguineaObservaciones ||
             (examenesAb && window.tieneDatosAntibiograma(examenesAb)) ||
             antigenosFebriles.length > 0 ||
@@ -918,6 +926,7 @@
             hemocultivo: hemocultivo,
             baciloscopia: baciloscopia,
             cultivoSecreciones: cultivoSecreciones,
+            secrecion: secrecion,
             tipoSanguineo: tipoSanguineo,
             antibiograma: antibiograma,
             antigenosFebriles: antigenosFebriles,
@@ -1390,6 +1399,13 @@
             cultivoSecreciones.innerHTML =
                 window.FrotisVaginalModule.renderizarReporteFrotisVaginalEnHTML(payload.cultivoSecreciones);
             contenedor.appendChild(cultivoSecreciones);
+        }
+
+        if (contenedor && payload.secrecion) {
+            var secrecion = document.createElement('div');
+            secrecion.innerHTML =
+                window.SecrecionModule.renderizarReporteSecrecionEnHTML(payload.secrecion);
+            contenedor.appendChild(secrecion);
         }
 
         if (contenedor && payload.baciloscopia) {
@@ -2766,6 +2782,19 @@ function escribirFila(resultado) {
             y = window.FrotisVaginalModule.renderizarReporteFrotisVaginalEnPDF(
                 doc,
                 payload.cultivoSecreciones,
+                y,
+                function(datosPagina) {
+                    encabezadoPagina(datosPagina);
+                    return yDespuesEncabezado;
+                },
+                yDespuesEncabezado
+            );
+        }
+
+        if (payload.secrecion) {
+            y = window.SecrecionModule.renderizarReporteSecrecionEnPDF(
+                doc,
+                payload.secrecion,
                 y,
                 function(datosPagina) {
                     encabezadoPagina(datosPagina);

@@ -208,7 +208,6 @@
     // Exámenes que se listan como perfil pero se agregan a la orden como
     // exámenes normales, es decir, se expanden en sus parámetros.
     window.App.examenesNormalesCompuestos = [
-        'perfil_secrecion_vaginal',
         'hematologia_completa',
         'bioquimica_preoperatoria',
         'uroanalisis',

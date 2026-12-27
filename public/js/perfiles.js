@@ -4,7 +4,6 @@
 window.App = window.App || {};
 window.App.perfiles = window.App.perfiles || {};
 window.App.examenesNormalesCompuestos = [
-    'perfil_secrecion_vaginal',
     'hematologia_completa',
     'bioquimica_preoperatoria',
     'uroanalisis',
@@ -140,25 +139,6 @@ window.App.perfiles.perfil_lipidico = {
         { id: 'colesterol_ldl', nombre: 'Colesterol LDL (C-LDL)', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 0, refMax: 120, grupo: 'Perfil lipidico' },
         { id: 'c_no_hdl', nombre: 'Colesterol No HDL (C-No HDL)', area: 'Química Sanguínea', unidad: 'mg/dL', refMin: 0, refMax: 130, grupo: 'Perfil lipidico' },
         { id: 'relacion_ct_hdl', nombre: 'Relación CT/HDL', area: 'Química Sanguínea', unidad: '', tipo: 'calculado', refTexto: 'Normal: < 4,5, riesgo coronario: 4,5 o más', grupo: 'Perfil lipidico', calculado: true, formula: 'colesterol_total / colesterol_hdl' }
-    ]
-};
-
-window.App.perfiles.perfil_secrecion_vaginal = {
-    id: 'perfil_secrecion_vaginal',
-    nombre: 'Secreción Vaginal',
-    area: 'Perfiles',
-    examenes: [
-        { id: 'trofozoitos_trichomonas', nombre: 'Trofozoitos de Trichomonas vaginalis', area: 'Secreción Vaginal', tipo: 'seleccion_unica', grupo: 'Examen Directo' },
-        { id: 'elementos_micoticos_directo', nombre: 'Elementos Micóticos', area: 'Secreción Vaginal', tipo: 'seleccion_unica', grupo: 'Examen Directo' },
-        { id: 'pmn_directo', nombre: 'Polimorfonucleares (PMN)', area: 'Secreción Vaginal', tipo: 'seleccion_unica', grupo: 'Examen Directo' },
-        { id: 'celulas_clave_directo', nombre: 'Células Clave', area: 'Secreción Vaginal', tipo: 'seleccion_unica', grupo: 'Examen Directo' },
-        { id: 'hematies_directo', nombre: 'Hematíes', area: 'Secreción Vaginal', tipo: 'seleccion_unica', grupo: 'Examen Directo' },
-        { id: 'bacterias_gram', nombre: 'Bacterias (Gram)', area: 'Secreción Vaginal', tipo: 'multiselect_cantidad', grupo: 'Coloración de Gram' },
-        { id: 'elementos_micoticos_gram', nombre: 'Elementos Micóticos', area: 'Secreción Vaginal', tipo: 'multiselect_cantidad', grupo: 'Coloración de Gram' },
-        { id: 'pmn_gram', nombre: 'Polimorfonucleares (PMN)', area: 'Secreción Vaginal', tipo: 'seleccion_unica', grupo: 'Coloración de Gram' },
-        { id: 'celulas_clave_gram', nombre: 'Células Clave', area: 'Secreción Vaginal', tipo: 'seleccion_unica', grupo: 'Coloración de Gram' },
-        { id: 'interpretacion_nugent', nombre: 'Interpretación según Criterios de Nugent', area: 'Secreción Vaginal', tipo: 'seleccion_unica', grupo: 'Coloración de Gram' },
-        { id: 'notas_frotis', nombre: 'Notas y Observaciones (Frotis)', area: 'Secreción Vaginal', tipo: 'texto' }
     ]
 };
 
