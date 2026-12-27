@@ -68,7 +68,7 @@
     function examenDeFila(fila) {
         var examen = {
             id: fila.id,
-            nombre: fila.id === 'frotis_vaginal' ? 'Frotis Vaginal' : fila.nombre,
+            nombre: fila.id === 'frotis_vaginal' ? 'Cultivo de secreción vaginal' : fila.nombre,
             area: fila.categoria,
             categoria_id: fila.categoria_id,
             unidad: fila.unidad || '',

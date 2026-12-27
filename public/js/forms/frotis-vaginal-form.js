@@ -2,7 +2,7 @@
     'use strict';
 
     var TIPO_FORMULARIO = 'cultivo_secreciones';
-    var EXAMEN_SOLICITADO = 'Frotis Vaginal';
+    var EXAMEN_SOLICITADO = 'Cultivo de secreción vaginal';
     var TIPOS_MUESTRA = [
         'Secreción vaginal',
         'Secreción ótica',
@@ -36,7 +36,7 @@
             valores = texto ? JSON.parse(texto) : {};
         }
         if (!valores || typeof valores !== 'object' || Array.isArray(valores)) {
-            throw new Error('Los resultados guardados de Frotis Vaginal no tienen un formato válido.');
+            throw new Error('Los resultados guardados de Cultivo de secreción vaginal no tienen un formato válido.');
         }
 
         var antibioticosGuardados = Array.isArray(valores.antibioticos) ? valores.antibioticos : [];
@@ -211,7 +211,7 @@
 
     function obtenerElemento(id) {
         var nodo = document.getElementById(id);
-        if (!nodo) throw new Error('No se encontró el control de Frotis Vaginal: ' + id);
+        if (!nodo) throw new Error('No se encontró el control de Cultivo de secreción vaginal: ' + id);
         return nodo;
     }
 
@@ -457,7 +457,7 @@
     async function abrirFormularioFrotisVaginal(examenId) {
         var examen = (window.examenesOrden || []).find(function(item) { return item.id === examenId; });
         if (!examen) {
-            window.Notifications.error('No se encontró el examen Frotis Vaginal.');
+            window.Notifications.error('No se encontró el examen Cultivo de secreción vaginal.');
             return;
         }
         if (!window.api || typeof window.api.obtenerAntibioticosActivos !== 'function') {
@@ -489,7 +489,7 @@
 
     async function guardarFormularioFrotisVaginal() {
         if (!examenEditandoId || !draft) {
-            window.Notifications.error('No se encontró el resultado de Frotis Vaginal que se va a guardar.');
+            window.Notifications.error('No se encontró el resultado de Cultivo de secreción vaginal que se va a guardar.');
             return;
         }
         guardarCamposEnDraft();
@@ -501,7 +501,7 @@
         var orden = window.pacienteActivo ? window.pacienteActivo.orden :
             (window.getOrden ? window.getOrden() : '');
         if (!orden || !window.api || typeof window.api.guardarPacienteExamenes !== 'function') {
-            window.Notifications.error('No está disponible el guardado de Frotis Vaginal para esta orden.');
+            window.Notifications.error('No está disponible el guardado de Cultivo de secreción vaginal para esta orden.');
             return;
         }
         var datos = {
@@ -538,7 +538,7 @@
             }
         } catch (error) {
             console.error('[FrotisVaginalModule] Error al guardar:', error);
-            window.Notifications.error('Error al guardar Frotis Vaginal: ' + error.message);
+            window.Notifications.error('Error al guardar Cultivo de secreción vaginal: ' + error.message);
             return;
         }
         var examen = (window.examenesOrden || []).find(function(item) { return item.id === examenEditandoId; });
@@ -549,7 +549,7 @@
         if (window.pacienteActivo) window.pacienteActivo.examenes = JSON.parse(JSON.stringify(window.examenesOrden));
         cerrarFormularioFrotisVaginal();
         window.renderizarTablaExamenes();
-        window.Notifications.success('Resultados de Frotis Vaginal guardados correctamente.');
+        window.Notifications.success('Resultados de Cultivo de secreción vaginal guardados correctamente.');
     }
 
     function cerrarFormularioFrotisVaginal() {

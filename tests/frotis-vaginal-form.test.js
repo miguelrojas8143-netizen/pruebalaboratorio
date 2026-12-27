@@ -9,7 +9,7 @@ global.document = null;
 const FrotisVaginalModule = require('../public/js/forms/frotis-vaginal-form.js');
 require('../public/js/utils.js');
 
-test('identifica Frotis Vaginal como examen especializado', () => {
+test('identifica Cultivo de secreción vaginal como examen especializado', () => {
     assert.equal(FrotisVaginalModule.esExamenFrotisVaginal({ id: 'frotis_vaginal' }), true);
     assert.equal(FrotisVaginalModule.esExamenFrotisVaginal({ nombre: 'Cultivo de Secreciones' }), true);
     assert.equal(FrotisVaginalModule.esExamenFrotisVaginal({ id: 'perfil_secrecion_vaginal' }), false);
@@ -31,7 +31,7 @@ test('normaliza campos de muestra, Gram, cultivo y antibiograma sin campos urina
     }));
 
     assert.equal(datos.modulo, 'cultivo_secreciones');
-    assert.equal(datos.examenSolicitado, 'Frotis Vaginal');
+    assert.equal(datos.examenSolicitado, 'Cultivo de secreción vaginal');
     assert.equal(datos.tipoMuestra, 'Secreción ótica');
     assert.equal(datos.coloracionGram, 'Cocos grampositivos.');
     assert.deepEqual(datos.resultadosCultivo, ['Desarrollo de flora bacteriana.']);
@@ -46,7 +46,7 @@ test('actualiza el nombre anterior en resultados ya guardados', () => {
     const datos = FrotisVaginalModule.normalizarDatosFrotisVaginal({
         examenSolicitado: 'Cultivo de Secreciones'
     });
-    assert.equal(datos.examenSolicitado, 'Frotis Vaginal');
+    assert.equal(datos.examenSolicitado, 'Cultivo de secreción vaginal');
 });
 
 test('conserva los hallazgos de frotis anteriores como observaciones', () => {
@@ -58,7 +58,7 @@ test('conserva los hallazgos de frotis anteriores como observaciones', () => {
     assert.match(datos.observaciones, /\*Hallazgo previo de frotis \(Levaduras\): Escasas/);
 });
 
-test('reconoce resultados guardados en el formato anterior de Frotis Vaginal', () => {
+test('reconoce resultados guardados en el formato anterior de Cultivo de secreción vaginal', () => {
     assert.equal(global.examenTieneResultados({
         id: 'frotis_vaginal',
         resultado: JSON.stringify({ 'Células clave': 'Moderadas' })

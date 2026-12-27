@@ -416,7 +416,7 @@
             nuevoExamen.resultado = '{}';
         }
         if (window.FrotisVaginalModule.esExamenFrotisVaginal(datos)) {
-            nuevoExamen.nombre = 'Frotis Vaginal';
+            nuevoExamen.nombre = 'Cultivo de secreción vaginal';
             nuevoExamen.tipoFormulario = 'cultivo_secreciones';
             nuevoExamen.tipo = 'cultivo_secreciones';
             nuevoExamen.resultado = '{}';
@@ -651,7 +651,7 @@
                 var accionUrocultivo = tieneResultados ? 'Editar resultados' : 'Cargar resultados';
                 fila.innerHTML = '<td class="fw-semibold">' + examen.nombre + '</td><td colspan="3"><button type="button" class="' + btnClass + '" onclick="window.abrirFormularioUrocultivo(\'' + examen.id + '\')"><i class="bi bi-pencil-square me-1"></i>' + accionUrocultivo + '</button></td><td class="text-center"><button class="btn btn-sm btn-outline-danger" onclick="window.eliminarExamen(this)" title="Eliminar examen"><i class="bi bi-trash"></i></button></td>';
             } else if (window.FrotisVaginalModule.esExamenFrotisVaginal(examen)) {
-                examen.nombre = 'Frotis Vaginal';
+                examen.nombre = 'Cultivo de secreción vaginal';
                 examen.tipoFormulario = 'cultivo_secreciones';
                 examen.tipo = 'cultivo_secreciones';
                 var accionCultivoSecreciones = tieneResultados ? 'Editar resultados' : 'Cargar resultados';
