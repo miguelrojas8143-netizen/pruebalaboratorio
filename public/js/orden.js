@@ -1562,6 +1562,23 @@
         select.empty();
         select.append(new Option("", "", false, false));
         var catalogo = window.obtenerCatalogo();
+        var idsHematologiaCompleta = {};
+        var detalleHematologia = window.App.examenesDetallados &&
+            window.App.examenesDetallados.hematologia_completa;
+        var perfilHematologia = window.App.perfiles &&
+            window.App.perfiles.hematologia_completa;
+
+        if (detalleHematologia && Array.isArray(detalleHematologia.items)) {
+            detalleHematologia.items.forEach(function(item) {
+                if (item && item.id) idsHematologiaCompleta[item.id] = true;
+            });
+        }
+        if (perfilHematologia && Array.isArray(perfilHematologia.examenes)) {
+            perfilHematologia.examenes.forEach(function(item) {
+                if (item && item.id) idsHematologiaCompleta[item.id] = true;
+            });
+        }
+
         catalogo.filter(function(examen) {
             var examenSanguineoIndividual = examen.id === 'grupo_sanguineo' ||
                 examen.id === 'grupo_sanguineo_abo' ||
@@ -1569,6 +1586,7 @@
             // Antibiograma se configura dentro del Urocultivo; el registro
             // independiente de SQLite se conserva para órdenes históricas.
             return examen.id !== 'antibiograma' && !examenSanguineoIndividual &&
+                !idsHematologiaCompleta[examen.id] &&
                 (examen.tipo !== 'perfil' || window.esExamenNormalCompuesto(examen.id));
         }).sort(function(a, b) {
             return String(a.nombre || "").localeCompare(

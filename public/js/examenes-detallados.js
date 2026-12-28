@@ -168,8 +168,9 @@ window.App.examenesDetallados.examen_heces_seriado = {
         { id: 'reaccion', nombre: 'Reacción', area: 'Coproanálisis', unidad: '', tipo: 'seleccion_unica', opciones: ['Ácida', 'Alcalina', 'Neutra'], grupo: 'Examen Macroscópico' },
         { id: 'eritrocitosHeces', nombre: 'Eritrocitos', area: 'Coproanálisis', unidad: '', tipo: 'texto', refTexto: '0 xcpo', grupo: 'Examen Microscópico' },
         { id: 'leucocitosHeces', nombre: 'Leucocitos', area: 'Coproanálisis', unidad: '', tipo: 'texto', refTexto: '0 xcpo', grupo: 'Examen Microscópico' },
-        { id: 'helmintos', nombre: 'Helmintos', area: 'Coproanálisis', unidad: '', tipo: 'seleccion_unica', opciones: ['Presente', 'Ausente'], refTexto: 'Ausente', grupo: 'Examen Microscópico' },
-        { id: 'protozoarios', nombre: 'Protozoarios', area: 'Coproanálisis', unidad: '', tipo: 'seleccion_unica', opciones: ['Presente', 'Ausente'], refTexto: 'Ausente', grupo: 'Examen Microscópico' },
+        { id: 'cantidadParasitos', nombre: 'Cantidad de parásitos', area: 'Coproanálisis', unidad: '', tipo: 'texto', placeholder: 'Ej. 1-2 xcpo', refTexto: 'Ausente', grupo: 'Examen Microscópico' },
+        { id: 'helmintosParasitos', nombre: 'Helmintos', area: 'Coproanálisis', unidad: '', tipo: 'lista', placeholder: 'Ej. Ascaris lumbricoides', refTexto: 'Ausente', grupo: 'Examen Microscópico' },
+        { id: 'protozoariosParasitos', nombre: 'Protozoarios', area: 'Coproanálisis', unidad: '', tipo: 'lista', placeholder: 'Ej. Giardia lamblia', refTexto: 'Ausente', grupo: 'Examen Microscópico' },
         { id: 'otrosHeces', nombre: 'Otros', area: 'Coproanálisis', unidad: '', tipo: 'texto', grupo: 'Examen Microscópico' }
     ]
 };
@@ -207,8 +208,9 @@ window.App.examenesDetallados.examen_heces = {
         { id: 'reaccion', nombre: 'Reacción', area: 'Coproanálisis', unidad: '', tipo: 'seleccion_unica', opciones: ['Ácida', 'Alcalina', 'Neutra'], grupo: 'Examen Macroscópico' },
         { id: 'eritrocitosHeces', nombre: 'Eritrocitos', area: 'Coproanálisis', unidad: '', tipo: 'texto', refTexto: '0 xcpo', grupo: 'Examen Microscópico' },
         { id: 'leucocitosHeces', nombre: 'Leucocitos', area: 'Coproanálisis', unidad: '', tipo: 'texto', refTexto: '0 xcpo', grupo: 'Examen Microscópico' },
-        { id: 'helmintos', nombre: 'Helmintos', area: 'Coproanálisis', unidad: '', tipo: 'seleccion_unica', opciones: ['Presente', 'Ausente'], refTexto: 'Ausente', grupo: 'Examen Microscópico' },
-        { id: 'protozoarios', nombre: 'Protozoarios', area: 'Coproanálisis', unidad: '', tipo: 'seleccion_unica', opciones: ['Presente', 'Ausente'], refTexto: 'Ausente', grupo: 'Examen Microscópico' },
+        { id: 'cantidadParasitos', nombre: 'Cantidad de parásitos', area: 'Coproanálisis', unidad: '', tipo: 'texto', placeholder: 'Ej. 1-2 xcpo', refTexto: 'Ausente', grupo: 'Examen Microscópico' },
+        { id: 'helmintosParasitos', nombre: 'Helmintos', area: 'Coproanálisis', unidad: '', tipo: 'lista', placeholder: 'Ej. Ascaris lumbricoides', refTexto: 'Ausente', grupo: 'Examen Microscópico' },
+        { id: 'protozoariosParasitos', nombre: 'Protozoarios', area: 'Coproanálisis', unidad: '', tipo: 'lista', placeholder: 'Ej. Giardia lamblia', refTexto: 'Ausente', grupo: 'Examen Microscópico' },
         { id: 'otrosHeces', nombre: 'Otros', area: 'Coproanálisis', unidad: '', tipo: 'texto', grupo: 'Examen Microscópico' }
     ]
 };

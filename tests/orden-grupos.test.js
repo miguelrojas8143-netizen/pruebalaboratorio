@@ -109,3 +109,68 @@ test('El selector ordena los exámenes globalmente por nombre, sin agruparlos po
         ['Perfiles']
     );
 });
+
+test('El selector excluye los parámetros individuales incluidos en Hematología Completa', () => {
+    const opciones = [];
+    const select = {
+        length: 1,
+        hasClass() { return false; },
+        empty() { return this; },
+        append(opcion) { opciones.push(opcion); return this; },
+        select2() { return this; },
+        off() { return this; },
+        on() { return this; }
+    };
+    const catalogo = [
+        { id: 'hematologia_completa', nombre: 'Hematología Completa', tipo: 'perfil' },
+        { id: 'globulos_blancos', nombre: 'Glóbulos Blancos', tipo: 'numerico' },
+        { id: 'hemoglobina', nombre: 'Hemoglobina', tipo: 'numerico' },
+        { id: 'hematocrito', nombre: 'Hematocrito', tipo: 'numerico' },
+        { id: 'vsg', nombre: 'V.S.G.', tipo: 'numerico' }
+    ];
+    const contexto = {
+        window: {
+            App: {
+                catalogo,
+                perfiles: {
+                    hematologia_completa: {
+                        id: 'hematologia_completa',
+                        examenes: [
+                            { id: 'globulos_blancos' },
+                            { id: 'hemoglobina' },
+                            { id: 'hematocrito' }
+                        ]
+                    }
+                },
+                examenesDetallados: {}
+            },
+            obtenerCatalogo() { return catalogo; },
+            esExamenNormalCompuesto(examenId) { return examenId === 'hematologia_completa'; }
+        },
+        Option: function(texto, valor) {
+            this.text = texto;
+            this.value = valor;
+        },
+        $: function(selector) {
+            if (selector === '#selectorExamenes') return select;
+            return {
+                attr(nombre, valor) { this[nombre] = valor; return this; },
+                append(opcion) { opciones.push(opcion); return this; }
+            };
+        },
+        setTimeout(callback) { callback(); return 1; },
+        clearTimeout() {}
+    };
+    vm.runInNewContext(
+        fs.readFileSync(path.join(ROOT, 'public/js/orden.js'), 'utf8'),
+        contexto,
+        { filename: 'public/js/orden.js' }
+    );
+
+    contexto.window.refrescarSelect2Catalogos();
+
+    const valores = opciones
+        .filter((opcion) => Object.hasOwn(opcion, 'value') && opcion.value)
+        .map((opcion) => opcion.value);
+    assert.deepEqual(valores.sort(), ['hematologia_completa', 'vsg']);
+});

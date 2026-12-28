@@ -188,10 +188,20 @@
             if (decorado && bruto != null && String(bruto).trim() !== '') {
                 bruto = decorado(String(bruto));
             }
+            // Los parásitos (Helmintos/Protozoarios identificados) se imprimen
+            // uno por línea para coincidir con el formulario.
+            var resultado;
+            if (Array.isArray(bruto) && (item.id === 'helmintosParasitos' || item.id === 'protozoariosParasitos')) {
+                var partes = bruto.map(function(v) { return valorImprimible(v); })
+                    .filter(function(v) { return v !== '-'; });
+                resultado = partes.length ? partes.join('\n') : '-';
+            } else {
+                resultado = valorImprimible(bruto);
+            }
             grupos[grupo].push({
                 id: item.id,
                 nombre: item.nombre || item.id,
-                resultado: valorImprimible(bruto),
+                resultado: resultado,
                 unidad: valorImprimible(item.unidad),
                 refTexto: referenciaDe(item),
                 sinReferencia: examenId === 'examen_heces' &&
@@ -1037,6 +1047,7 @@
     function renderTablaParametrosDom(titulo, grupos, ordenGrupos, opciones) {
         opciones = opciones || {};
         var omitirUnidad = opciones.omitirUnidad === true;
+        var conLineas = opciones.conLineas === true;
         var columnas = omitirUnidad ? 3 : (opciones.columnas === false ? 2 : 4);
         var tituloRef = opciones.tituloColumnaReferencia || 'Valores de Referencia';
 
@@ -1058,9 +1069,11 @@
             if (!filas || !filas.length) return;
             html += '<tr class="pdf-grupo-fila"><th colspan="' + columnas + '">' + escapeHtml(grupo) + '</th></tr>';
             filas.forEach(function(fila) {
+                var resultadoHtml = escapeHtml(valorImprimible(fila.resultado));
+                if (conLineas) resultadoHtml = resultadoHtml.replace(/\r?\n/g, '<br>');
                 html += '<tr>' +
                     '<td class="fw-semibold">' + escapeHtml(valorImprimible(fila.nombre)) + '</td>' +
-                    '<td class="' + escapeHtml(fila.clase || '') + '">' + escapeHtml(valorImprimible(fila.resultado)) + '</td>';
+                    '<td class="' + escapeHtml(fila.clase || '') + '">' + resultadoHtml + '</td>';
                 if (columnas === 4) {
                     html += '<td class="text-muted">' + escapeHtml(valorImprimible(fila.unidad)) + '</td>' +
                         '<td>' + referenciaHtml(referenciaDe(fila)) + '</td>';
@@ -1080,7 +1093,8 @@
         var html = renderTablaParametrosDom(titulo, heces.grupos, heces.ordenGrupos, {
             clase: 'pdf-heces',
             tituloColumnaReferencia: 'Valor de Referencia',
-            omitirUnidad: true
+            omitirUnidad: true,
+            conLineas: true
         });
         return html + renderObservacionesBioanalista(heces.observaciones);
     }
