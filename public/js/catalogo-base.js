@@ -33,7 +33,7 @@ window.App.catalogo.push(
     { id: 'frotis_sangre', nombre: 'Frotis de Sangre Periférica', area: 'Hematología', unidad: '', tipo: 'texto', valorDefecto: '' },
     { id: 'hemoglobina_hematocrito', nombre: 'Hemoglobina + Hematocrito', area: 'Hematología', unidad: '', tipo: 'perfil' },
     { id: 'reticulocitos', nombre: 'Reticulocitos', area: 'Hematología', unidad: '%', refMin: 0.5, refMax: 1.5 },
-    { id: 'crioaglutininas', nombre: 'Crioaglutininas', area: 'Hematología', unidad: '', tipo: 'texto', valorDefecto: '' },
+    { id: 'crioaglutininas', nombre: 'Crioaglutininas', area: 'Hematología', unidad: '', tipo: 'seleccion_unica', opciones: ['Positivo', 'Negativo'], valorDefecto: '' },
     { id: 'eosinofilos_moco', nombre: 'Eosinófilos en Moco Nasal', area: 'Hematología', unidad: '', tipo: 'texto', valorDefecto: '' },
     { id: 'eosinofilos_sangre', nombre: 'Eosinófilos en Sangre Periférica', area: 'Hematología', unidad: 'x10³/µL', refMin: 0.0, refMax: 0.5 },
     { id: 'grupo_sanguineo', nombre: 'Grupo Sanguíneo', area: 'Hematología', unidad: '', tipo: 'texto', valorDefecto: '' },

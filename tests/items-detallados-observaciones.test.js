@@ -8,7 +8,7 @@ const { test } = require('node:test');
 
 const SCRIPT = path.resolve(__dirname, '../public/js/items-detallados.js');
 
-test('el editor individual carga y guarda observaciones junto al resultado', () => {
+test('crioaglutininas abre el editor con selección y guarda resultado y observaciones', () => {
     const nodos = [];
     function crearNodo(tagName) {
         const clases = new Set();
@@ -42,11 +42,13 @@ test('el editor individual carga y guarda observaciones junto al resultado', () 
         modalItemsExamenTitulo: titulo
     };
     const examen = {
-        id: 'tiempo_lee_white',
-        nombre: 'Test Lee White',
-        resultado: '12',
-        referencia: '5 - 15',
-        unidad: 'min',
+        id: 'crioaglutininas',
+        nombre: 'Crioaglutininas',
+        tipo: 'seleccion_unica',
+        opciones: ['Positivo', 'Negativo'],
+        resultado: 'Positivo',
+        referencia: '',
+        unidad: '',
         observaciones: 'Nota previa.'
     };
     let renderizados = 0;
@@ -73,14 +75,20 @@ test('el editor individual carga y guarda observaciones junto al resultado', () 
     vm.runInNewContext(fs.readFileSync(SCRIPT, 'utf8'), { window, document, bootstrap }, { filename: SCRIPT });
     window.abrirEditorResultadoExamen(examen.id);
 
+    const campoResultado = nodos.find((nodo) => nodo.className.split(/\s+/).includes('editor-resultado-input'));
+    assert.equal(campoResultado.tagName, 'select');
+    assert.deepEqual(campoResultado.children.map((opcion) => opcion.value), ['', 'Positivo', 'Negativo']);
+    assert.equal(campoResultado.value, 'Positivo');
+
     const campoObservaciones = nodos.find((nodo) => nodo.id === 'modalObservacionesIndividual');
     assert.ok(campoObservaciones);
     assert.equal(campoObservaciones.value, 'Nota previa.');
+    campoResultado.value = 'Negativo';
     campoObservaciones.value = 'Resultado revisado en la muestra.';
     window.guardarItemsExamenModal();
 
-    assert.equal(examen.resultado, '12');
-    assert.equal(examen.referencia, '5 - 15');
+    assert.equal(examen.resultado, 'Negativo');
+    assert.equal(examen.referencia, '');
     assert.equal(examen.observaciones, 'Resultado revisado en la muestra.');
     assert.equal(renderizados, 1);
 });
