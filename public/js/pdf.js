@@ -610,6 +610,30 @@
             return e.id === 'hemocultivo' || e.examen_id === 'hemocultivo' ||
                 e.tipoFormulario === 'hemocultivo';
         });
+        var examenFrotisSangre = examenes.find(function(e) {
+            return e.id === 'frotis_sangre' || e.examen_id === 'frotis_sangre' ||
+                e.tipoFormulario === 'frotis_sangre_periferica';
+        });
+        var datosFrotisSangre = null;
+        if (examenFrotisSangre) {
+            try {
+                var resultadoFrotisSangre = typeof examenFrotisSangre.resultado === 'string'
+                    ? JSON.parse(examenFrotisSangre.resultado || '{}')
+                    : examenFrotisSangre.resultado;
+                if (resultadoFrotisSangre && typeof resultadoFrotisSangre === 'object' &&
+                    !Array.isArray(resultadoFrotisSangre) &&
+                    resultadoFrotisSangre.modulo === 'frotis_sangre_periferica') {
+                    datosFrotisSangre = resultadoFrotisSangre;
+                }
+            } catch (error) {}
+        }
+        if (datosFrotisSangre && !window.FrotisSangreModule) {
+            throw new Error('No se cargó el módulo de reporte de Frotis de Sangre Periférica.');
+        }
+        var frotisSangre = datosFrotisSangre &&
+            window.FrotisSangreModule.tieneDatosFsp(datosFrotisSangre)
+            ? datosFrotisSangre
+            : null;
         var examenBaciloscopiaBk = examenes.find(function(e) {
             return window.BaciloscopiaBkModule.esExamenBaciloscopiaBk(e);
         });
@@ -629,7 +653,8 @@
         });
         var examenesNormales = examenes.filter(function(e) {
             return e !== examenesHeces && e !== examenesUro && e !== examenesAb && e !== examenUrocultivo &&
-                e !== examenHemocultivo && e !== examenBaciloscopiaBk &&
+                e !== examenHemocultivo && (e !== examenFrotisSangre || !datosFrotisSangre) &&
+                e !== examenBaciloscopiaBk &&
                 e !== examenCultivoSecreciones && e !== examenSecrecion && e !== examenAntigenosFebriles &&
                 e.id !== 'grupo_sanguineo_abo' && e.id !== 'factor_rh' &&
                 e.tipoFormulario !== 'heces' && e.tipoFormulario !== 'uroanalisis' &&
@@ -909,6 +934,7 @@
             (examenesUro && window.tieneDatosUroanalisis(examenesUro)) ||
             !!urocultivo ||
             !!hemocultivo ||
+            !!frotisSangre ||
             !!baciloscopia ||
             !!cultivoSecreciones ||
             !!secrecion ||
@@ -934,6 +960,7 @@
             uro: uro,
             urocultivo: urocultivo,
             hemocultivo: hemocultivo,
+            frotisSangre: frotisSangre,
             baciloscopia: baciloscopia,
             cultivoSecreciones: cultivoSecreciones,
             secrecion: secrecion,
@@ -1406,6 +1433,13 @@
             var hemocultivo = document.createElement('div');
             hemocultivo.innerHTML = renderHemocultivoDom(payload.hemocultivo);
             contenedor.appendChild(hemocultivo);
+        }
+
+        if (contenedor && payload.frotisSangre) {
+            var frotisSangre = document.createElement('div');
+            frotisSangre.innerHTML =
+                window.FrotisSangreModule.renderizarReporteFspEnHTML(payload.frotisSangre);
+            contenedor.appendChild(frotisSangre);
         }
 
         if (contenedor && payload.cultivoSecreciones) {
@@ -2790,6 +2824,19 @@ function escribirFila(resultado) {
 
         if (payload.hemocultivo) {
             escribirHemocultivo(payload.hemocultivo);
+        }
+
+        if (payload.frotisSangre) {
+            y = window.FrotisSangreModule.renderizarReporteFspEnPDF(
+                doc,
+                payload.frotisSangre,
+                y,
+                function(datosPagina) {
+                    encabezadoPagina(datosPagina);
+                    return yDespuesEncabezado;
+                },
+                yDespuesEncabezado
+            );
         }
 
         if (payload.cultivoSecreciones) {

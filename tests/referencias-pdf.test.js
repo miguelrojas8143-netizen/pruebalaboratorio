@@ -7,6 +7,7 @@ const { test } = require('node:test');
 const vm = require('node:vm');
 
 const PDF_REPORT = path.resolve(__dirname, '../public/js/pdf.js');
+const FSP_FORM = path.resolve(__dirname, '../public/js/forms/frotis-sangre-periferica-form.js');
 
 function cargarPdfReport(window = {}, document) {
     vm.runInNewContext(fs.readFileSync(PDF_REPORT, 'utf8'), { window, document }, { filename: PDF_REPORT });
@@ -80,6 +81,56 @@ test('el payload conserva las observaciones y omite la interpretación automáti
 
     assert.equal(Object.hasOwn(payload, 'toxoplasmosisInterpretacion'), false);
     assert.equal(payload.toxoplasmosisObservaciones, 'Muestra verificada por bioanalista.');
+});
+
+test('el payload del FSP omite el JSON genérico y conserva solo resultados escritos', () => {
+    const window = {
+        App: {},
+        BaciloscopiaBkModule: { esExamenBaciloscopiaBk() { return false; } },
+        FrotisVaginalModule: { esExamenFrotisVaginal() { return false; } },
+        normalizarExamen(examen) { return examen; },
+        detectarPerfilesPaciente() { return []; }
+    };
+    vm.runInNewContext(
+        fs.readFileSync(FSP_FORM, 'utf8'),
+        { window, document: {}, console },
+        { filename: FSP_FORM }
+    );
+    const pdfReport = cargarPdfReport(window);
+    const datosFsp = {
+        modulo: 'frotis_sangre_periferica',
+        serieRoja: { cantidad: 'Abundantes 3+', tamano: 'Pequeños', coloracion: 'Hipocrómicos', forma: 'Ovalados', madurez: 'Maduros' },
+        serieBlanca: { cantidad: 'Escasos 1+', morfologia: 'Conservada', madurez: 'Maduros' },
+        seriePlaquetaria: { cantidad: 'Adecuadas 2+', tamano: 'Normales', morfologia: 'Conservada' },
+        observaciones: ''
+    };
+    const paciente = {
+        nombre: 'Paciente',
+        edad: 30,
+        examenes: [{
+            id: 'frotis_sangre',
+            nombre: 'Frotis de Sangre Periférica',
+            area: 'Hematología',
+            tipo: 'texto',
+            resultado: JSON.stringify(datosFsp)
+        }]
+    };
+    const payload = pdfReport.buildPayload(paciente);
+
+    assert.equal(payload.frotisSangre.serieRoja.cantidad, 'Abundantes 3+');
+    assert.equal(payload.secciones.length, 0);
+    assert.equal(payload.hayResultados, true);
+
+    paciente.examenes[0].resultado = JSON.stringify({
+        modulo: 'frotis_sangre_periferica',
+        serieRoja: {},
+        serieBlanca: {},
+        seriePlaquetaria: {},
+        observaciones: ''
+    });
+    const payloadVacio = pdfReport.buildPayload(paciente);
+    assert.equal(payloadVacio.frotisSangre, null);
+    assert.equal(payloadVacio.hayResultados, false);
 });
 
 test('hematología completa imprime Glóbulos Rojos en x10⁶/µL y acerca sus columnas', () => {

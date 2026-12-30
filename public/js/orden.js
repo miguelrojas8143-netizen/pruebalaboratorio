@@ -656,6 +656,9 @@
             } else if (examen.id === 'urocultivo' || examen.tipoFormulario === 'urocultivo') {
                 var accionUrocultivo = tieneResultados ? 'Editar resultados' : 'Cargar resultados';
                 fila.innerHTML = '<td class="fw-semibold">' + examen.nombre + '</td><td colspan="3"><button type="button" class="' + btnClass + '" onclick="window.abrirFormularioUrocultivo(\'' + examen.id + '\')"><i class="bi bi-pencil-square me-1"></i>' + accionUrocultivo + '</button></td><td class="text-center"><button class="btn btn-sm btn-outline-danger" onclick="window.eliminarExamen(this)" title="Eliminar examen"><i class="bi bi-trash"></i></button></td>';
+            } else if (examen.id === 'frotis_sangre' && window.FrotisSangreModule) {
+                var accionFrotisSangre = tieneResultados ? 'Editar resultados' : 'Cargar resultados';
+                fila.innerHTML = '<td class="fw-semibold">' + examen.nombre + '</td><td colspan="3"><button type="button" class="' + btnClass + '" onclick="window.abrirFormularioFrotis(\'' + examen.id + '\')"><i class="bi bi-pencil-square me-1"></i>' + accionFrotisSangre + '</button></td><td class="text-center"><button class="btn btn-sm btn-outline-danger" onclick="window.eliminarExamen(this)" title="Eliminar examen"><i class="bi bi-trash"></i></button></td>';
             } else if (window.FrotisVaginalModule.esExamenFrotisVaginal(examen)) {
                 examen.nombre = 'Cultivo de secreción vaginal';
                 examen.tipoFormulario = 'cultivo_secreciones';

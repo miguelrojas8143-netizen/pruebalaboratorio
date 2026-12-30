@@ -9,6 +9,9 @@
     var CANTIDADES = ['', 'Escasos', 'Moderados', 'Abundantes'];
 
     window.abrirFormularioFrotis = function(examenId) {
+        if (examenId === 'frotis_sangre' && window.FrotisSangreModule) {
+            return window.FrotisSangreModule.abrirFormularioFsp(examenId);
+        }
         var examen = (window.examenesOrden || []).find(function(e) { return e.id === examenId; });
         if (!examen) return;
         window._frotisEditando = examenId;
@@ -76,6 +79,9 @@
 
     window.guardarFormularioFrotis = function() {
         var examenId = window._frotisEditando;
+        if (examenId === 'frotis_sangre' && window.FrotisSangreModule) {
+            return window.FrotisSangreModule.guardarFormularioFsp();
+        }
         if (!examenId) return;
 
         var examenes = window.examenesOrden || [];
