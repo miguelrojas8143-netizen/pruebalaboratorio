@@ -188,10 +188,12 @@
             if (decorado && bruto != null && String(bruto).trim() !== '') {
                 bruto = decorado(String(bruto));
             }
-            // Los parásitos (Helmintos/Protozoarios identificados) se imprimen
-            // uno por línea para coincidir con el formulario.
+            // Los campos de listas identificados se imprimen uno por línea
+            // para coincidir con el formulario.
             var resultado;
-            if (Array.isArray(bruto) && (item.id === 'helmintosParasitos' || item.id === 'protozoariosParasitos')) {
+            if (Array.isArray(bruto) &&
+                (item.id === 'helmintosParasitos' || item.id === 'protozoariosParasitos' ||
+                 item.id === 'ur_cristales' || item.id === 'ur_cilindros')) {
                 var partes = bruto.map(function(v) { return valorImprimible(v); })
                     .filter(function(v) { return v !== '-'; });
                 resultado = partes.length ? partes.join('\n') : '-';

@@ -125,8 +125,8 @@ window.App.examenesDetallados.examen_orina = {
         { id: 'ur_eritrocitos', nombre: 'Eritrocitos dismórficos', unidad: '', tipo: 'seleccion_unica', grupo: 'Examen Microscópico', refTexto: '0 - 3 X CGA', opciones: ['0-1', '1-3', '3-5', '5-10', '10-15', '20-30', '30-40', '40-50', '50-100', '> 100'] },
         { id: 'ur_eritrocitos_isomorfos', nombre: 'Eritrocitos isomórficos', unidad: '', tipo: 'seleccion_unica', grupo: 'Examen Microscópico', refTexto: '0 - 3 X CGA', opciones: ['0-1', '1-3', '3-5', '5-10', '10-15', '20-30', '30-40', '40-50', '50-100', '> 100'] },
         { id: 'ur_bacterias', nombre: 'Bacterias', unidad: '', tipo: 'seleccion_unica', grupo: 'Examen Microscópico', refTexto: 'Ausente / Escasas', opciones: ['Escasas', 'Moderadas', 'Abundantes'] },
-        { id: 'ur_cristales', nombre: 'Cristales', unidad: '', tipo: 'seleccion_unica', grupo: 'Examen Microscópico', refTexto: 'Ausente / Variable', opciones: ['0-1', '1-3', '3-5', '5-10', '10-15', '15-20'] },
-        { id: 'ur_cilindros', nombre: 'Cilindros', unidad: '', tipo: 'texto', grupo: 'Examen Microscópico', refTexto: 'Ausente XCBA' },
+        { id: 'ur_cristales', nombre: 'Cristales', unidad: '', tipo: 'lista', grupo: 'Examen Microscópico', refTexto: '-', placeholder: 'Ej. Oxalato de calcio' },
+        { id: 'ur_cilindros', nombre: 'Cilindros', unidad: '', tipo: 'lista', grupo: 'Examen Microscópico', refTexto: '-', placeholder: 'Ej. Hialinos' },
         { id: 'ur_otros', nombre: 'Otros', unidad: '', tipo: 'texto', grupo: 'Examen Microscópico' }
     ]
 };

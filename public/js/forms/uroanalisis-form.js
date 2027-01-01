@@ -33,8 +33,8 @@
                 { id: 'ur_eritrocitos', nombre: 'Eritrocitos dismórficos', refTexto: '0 - 3 X cpo', opciones: ['0-1 X cpo', '1-3 X cpo', '3-5 X cpo', '5-10 X cpo', '10-15 X cpo', '20-30 X cpo', '30-40 X cpo', '40-50 X cpo', '50-100 X cpo'] },
                 { id: 'ur_eritrocitos_isomorfos', nombre: 'Eritrocitos isomórficos', refTexto: '0 - 3 X cpo', opciones: ['0-1 X cpo', '1-3 X cpo', '3-5 X cpo', '5-10 X cpo', '10-15 X cpo', '20-30 X cpo', '30-40 X cpo', '40-50 X cpo', '50-100 X cpo'] },
                 { id: 'ur_bacterias', nombre: 'Bacterias', refTexto: 'Escasas', opciones: ['Escasas', 'Moderadas', 'Abundantes'] },
-                { id: 'ur_cristales', nombre: 'Cristales', refTexto: 'Ausente', opciones: ['0-1', '1-3', '3-5', '5-10', '10-15', '15-20'] },
-                { id: 'ur_cilindros', nombre: 'Cilindros', refTexto: 'Ausente', tipo: 'texto' },
+                { id: 'ur_cristales', nombre: 'Cristales', refTexto: '-', tipo: 'lista', placeholder: 'Ej. Oxalato de calcio' },
+                { id: 'ur_cilindros', nombre: 'Cilindros', refTexto: '-', tipo: 'lista', placeholder: 'Ej. Hialinos' },
                 { id: 'ur_otros', nombre: 'Otros', tipo: 'texto' }
             ]
         }
@@ -62,6 +62,69 @@
         etiqueta.htmlFor = 'uro_' + item.id;
         etiqueta.textContent = item.nombre + ':';
         columna.appendChild(etiqueta);
+
+        if (item.tipo === 'lista') {
+            var listaContainer = document.createElement('div');
+            listaContainer.className = 'lista-elementos-uro';
+
+            function agregarFila(valor) {
+                var fila = document.createElement('div');
+                fila.className = 'input-group input-group-sm mb-1';
+                var input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'form-control form-control-sm';
+                input.placeholder = item.placeholder || ('Nombre de ' + item.nombre.toLowerCase());
+                input.value = valor || '';
+
+                var btnRemove = document.createElement('button');
+                btnRemove.type = 'button';
+                btnRemove.className = 'btn btn-outline-danger';
+                btnRemove.setAttribute('aria-label', 'Eliminar ' + item.nombre.toLowerCase());
+                btnRemove.innerHTML = '<i class="bi bi-x" aria-hidden="true"></i>';
+                btnRemove.addEventListener('click', function() {
+                    fila.remove();
+                    if (listaContainer.querySelectorAll('input').length === 0) agregarFila('');
+                });
+
+                fila.appendChild(input);
+                fila.appendChild(btnRemove);
+                listaContainer.appendChild(fila);
+                return input;
+            }
+
+            var btnAdd = document.createElement('button');
+            btnAdd.type = 'button';
+            btnAdd.className = 'btn btn-outline-primary btn-sm mt-1';
+            btnAdd.style.fontSize = '0.75rem';
+            btnAdd.style.padding = '0.1rem 0.5rem';
+            btnAdd.innerHTML = '<i class="bi bi-plus-lg me-1"></i>Añadir Más';
+            btnAdd.addEventListener('click', function() { agregarFila(''); });
+
+            columna.appendChild(listaContainer);
+            columna.appendChild(btnAdd);
+            controles[item.id] = {
+                tipo: 'lista',
+                container: listaContainer,
+                agregarFila: agregarFila,
+                getValues: function() {
+                    var valores = [];
+                    listaContainer.querySelectorAll('input').forEach(function(input) {
+                        var valor = input.value.trim();
+                        if (valor) valores.push(valor);
+                    });
+                    return valores;
+                }
+            };
+            agregarFila('');
+
+            if (item.refTexto) {
+                var referencia = document.createElement('small');
+                referencia.className = 'text-muted d-block mt-1';
+                referencia.textContent = 'Ref: ' + item.refTexto;
+                columna.appendChild(referencia);
+            }
+            return columna;
+        }
 
         var control;
         var entradaManual = null;
@@ -175,6 +238,20 @@
         window._uroEditando = examenId;
         items.forEach(function(item) {
             var estado = controles[item.id];
+            if (item.tipo === 'lista') {
+                var valores = Array.isArray(datos[item.id])
+                    ? datos[item.id]
+                    : (datos[item.id] !== undefined && datos[item.id] !== null && String(datos[item.id]).trim() !== ''
+                        ? [String(datos[item.id]).trim()]
+                        : []);
+                estado.container.replaceChildren();
+                if (valores.length) {
+                    valores.forEach(function(valor) { estado.agregarFila(String(valor)); });
+                } else {
+                    estado.agregarFila('');
+                }
+                return;
+            }
             var valor = datos[item.id] === undefined || datos[item.id] === null ? '' : String(datos[item.id]);
             if (estado.control.tagName === 'SELECT') {
                 var existe = Array.prototype.some.call(estado.control.options, function(opcion) {
@@ -217,6 +294,12 @@
         }
         items.forEach(function(item) {
             var estado = controles[item.id];
+            if (item.tipo === 'lista') {
+                var valoresLista = estado.getValues();
+                if (valoresLista.length) datos[item.id] = valoresLista;
+                else delete datos[item.id];
+                return;
+            }
             datos[item.id] = estado.control.tagName === 'SELECT'
                 ? (estado.control.value === '__manual__' ? estado.entradaManual.value.trim() : estado.control.value)
                 : estado.control.value.trim();
