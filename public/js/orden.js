@@ -350,6 +350,11 @@
         if (datos.tipo === 'texto') {
             nuevoExamen.tipo = 'texto';
         }
+        if (datos.id === 'leucograma_fecal' || datos.tipoFormulario === 'leucograma_fecal') {
+            nuevoExamen.tipoFormulario = 'leucograma_fecal';
+            nuevoExamen.tipo = 'texto';
+            nuevoExamen.resultado = '{}';
+        }
         if (datos.id === 'antigenos_febriles') {
             nuevoExamen.tipoFormulario = 'antigenos_febriles';
             nuevoExamen.tipo = 'antigenos_febriles';
@@ -705,6 +710,11 @@
                 var btnClass = 'btn examen-action-btn btn-sm' + (tieneResultados ? ' has-results' : '');
                 var accionHelicobacter = tieneResultados ? 'Editar resultados' : 'Cargar resultados';
                 fila.innerHTML = '<td class="fw-semibold">' + examen.nombre + '</td><td colspan="3"><button type="button" class="' + btnClass + '" onclick="window.abrirEditorResultadoExamen(\'' + examen.id + '\')"><i class="bi bi-pencil-square me-1"></i>' + accionHelicobacter + '</button></td><td class="text-center"><button class="btn btn-sm btn-outline-danger" onclick="window.eliminarExamen(this)" title="Eliminar examen"><i class="bi bi-trash"></i></button></td>';
+            } else if (examen.id === 'leucograma_fecal' || examen.tipoFormulario === 'leucograma_fecal') {
+                examen.tipoFormulario = 'leucograma_fecal';
+                examen.tipo = 'texto';
+                var accionLeucograma = tieneResultados ? 'Editar resultados' : 'Cargar resultados';
+                fila.innerHTML = '<td class="fw-semibold">' + examen.nombre + '</td><td colspan="3"><button type="button" class="' + btnClass + '" onclick="window.abrirEditorResultadoExamen(\'' + examen.id + '\')"><i class="bi bi-pencil-square me-1"></i>' + accionLeucograma + '</button></td><td class="text-center"><button class="btn btn-sm btn-outline-danger" onclick="window.eliminarExamen(this)" title="Eliminar examen"><i class="bi bi-trash"></i></button></td>';
             } else if (examen.tipo === 'texto') {
                 var refTexto = examen.refTexto ||
                     ((examen.refMin !== undefined && examen.refMax !== undefined && (examen.refMin || examen.refMax))

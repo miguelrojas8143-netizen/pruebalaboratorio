@@ -540,6 +540,16 @@
         var examen = (window.examenesOrden || []).find(function(e) { return e.id === examenId; });
         if (!examen) return;
 
+        if (examen.id === 'leucograma_fecal' || examen.tipoFormulario === 'leucograma_fecal') {
+            if (!window.LeucogramaFecalModule) {
+                if (window.Notifications && window.Notifications.error) {
+                    window.Notifications.error('No está disponible el formulario nuevo de Leucograma Fecal.');
+                }
+                return;
+            }
+            return window.LeucogramaFecalModule.abrirFormulario(examen.id);
+        }
+
         var detalle = window.App.examenesDetallados[examenId];
         if (detalle && detalle.items && detalle.items.length > 0) {
             return window.abrirModalItemsExamen(examenId);
@@ -581,6 +591,19 @@
 
         var examen = (window.examenesOrden || []).find(function(e) { return e.id === examenId; });
         if (!examen) return;
+
+        if (modalEl.getAttribute('data-editor-mode') === 'leucograma-fecal') {
+            var datosLeucograma = window.LeucogramaFecalModule.obtenerDatos();
+            if (!datosLeucograma) return;
+            examen.resultado = JSON.stringify(datosLeucograma);
+            examen.observaciones = window.LeucogramaFecalModule.obtenerObservaciones();
+            examen.tipo = 'texto';
+            examen.tipoFormulario = 'leucograma_fecal';
+            window.renderizarTablaExamenes();
+            var modalLeucograma = bootstrap.Modal.getInstance(modalEl);
+            if (modalLeucograma) modalLeucograma.hide();
+            return;
+        }
 
         if (modalEl.getAttribute('data-editor-mode') === 'simple') {
             var inputSimple = document.querySelector('#modalItemsExamenBody .editor-resultado-input');

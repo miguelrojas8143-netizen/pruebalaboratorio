@@ -131,7 +131,7 @@ window.App.catalogo.push(
     { id: 'azucares_reductores', nombre: 'Azúcares Reductores', area: 'Coproanálisis', unidad: 'N/A', tipo: 'azucares_reductores', tipoFormulario: 'azucares_reductores', valorDefecto: 'Negativo', refTexto: 'Negativo' },
     { id: 'examen_heces_seriado', nombre: 'Examen Directo de Heces Seriados', area: 'Coproanálisis', unidad: '', tipo: 'heces' },
     { id: 'sangre_oculta', nombre: 'Sangre Oculta', area: 'Coproanálisis', unidad: 'N/A', tipo: 'texto', valorDefecto: 'Negativo', refTexto: 'Negativo' },
-    { id: 'leucograma_fecal', nombre: 'Leucograma Fecal', area: 'Coproanálisis', unidad: 'N/A', tipo: 'texto', valorDefecto: 'Negativo', refTexto: 'Negativo' },
+    { id: 'leucograma_fecal', nombre: 'Leucograma Fecal', area: 'Coproanálisis', unidad: '', tipo: 'texto', tipoFormulario: 'leucograma_fecal', valorDefecto: '{}', refTexto: '' },
     { id: 'tsh', nombre: 'TSH', area: 'Hormonas', unidad: 'mUI/L', refMin: 0.4, refMax: 4.0 },
     { id: 't3_libre', nombre: 'T3 Libre', area: 'Hormonas', unidad: 'pg/mL', refMin: 1.82, refMax: 4.75 },
     { id: 't4_libre', nombre: 'T4 Libre', area: 'Hormonas', unidad: 'ng/dL', refMin: 0.8, refMax: 1.9 },

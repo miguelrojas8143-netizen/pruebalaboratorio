@@ -188,7 +188,7 @@ function normalizarConfiguracion(configuracion) {
                 nombre: examen.nombre || id,
                 unidad: examen.unidad || '',
                 tipo: examen.tipo || 'numerico',
-                tipo_formulario: formularioDe(examen.tipo),
+                tipo_formulario: examen.tipoFormulario || formularioDe(examen.tipo),
                 grupo: examen.grupo || '',
                 valor_defecto: examen.valorDefecto === undefined ? null : examen.valorDefecto,
                 ref_min: aNumero(examen.refMin),

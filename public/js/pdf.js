@@ -238,11 +238,30 @@
         var indicador = '';
         var texto = '-';
         var indicadorExtremo = '';
+        var resultadoLineHeightFactor = 0.9;
         var rangoAdulto = rangoAdultoDeReferencia(examen.refTexto, categoriaRef);
         var refMin = rangoAdulto ? rangoAdulto.refMin : examen.refMin;
         var refMax = rangoAdulto ? rangoAdulto.refMax : examen.refMax;
 
-        if (examen.tipo === 'multiselect_cantidad') {
+        if (examen.id === 'leucograma_fecal' || examen.tipoFormulario === 'leucograma_fecal') {
+            clase = '';
+            try {
+                var datosLeucograma = typeof examen.resultado === 'string'
+                    ? JSON.parse(examen.resultado || '{}')
+                    : examen.resultado;
+                if (datosLeucograma && typeof datosLeucograma === 'object' && !Array.isArray(datosLeucograma)) {
+                    var polimorfonucleares = datosLeucograma.polimorfonucleares;
+                    var mononucleares = datosLeucograma.mononucleares;
+                    texto = 'Polimorfonucleares: ' + (polimorfonucleares == null ? '-' : polimorfonucleares) +
+                        '%\nMononucleares: ' + (mononucleares == null ? '-' : mononucleares) + '%';
+                    resultadoLineHeightFactor = 1.35;
+                } else {
+                    texto = tieneResultado ? examen.resultado : '-';
+                }
+            } catch (error) {
+                texto = tieneResultado ? examen.resultado : '-';
+            }
+        } else if (examen.tipo === 'multiselect_cantidad') {
             clase = '';
             if (tieneResultado) {
                 try {
@@ -296,11 +315,19 @@
             }
         }
 
-        return { texto: texto, clase: clase, indicador: indicador, indicadorExtremo: indicadorExtremo };
+        return {
+            texto: texto,
+            clase: clase,
+            indicador: indicador,
+            indicadorExtremo: indicadorExtremo,
+            resultadoLineHeightFactor: resultadoLineHeightFactor
+        };
     }
 
     function clasificarFila(examen, categoriaRef) {
         var r = clasificarResultado(examen, categoriaRef);
+        var esLeucogramaFecal = examen.id === 'leucograma_fecal' ||
+            examen.tipoFormulario === 'leucograma_fecal';
         var refTexto = examen.referencia !== undefined && examen.referencia !== null
             ? examen.referencia
             : examen.refTexto ||
@@ -315,17 +342,60 @@
             clase: r.clase,
             indicador: r.indicador,
             indicadorExtremo: r.indicadorExtremo,
-            unidad: examen.id === 'relacion_ag' ? '' : valorImprimible(examen.unidad),
-            refTexto: formatearReferencia(valorImprimible(refTexto), examen.unidad),
+            resultadoLineHeightFactor: r.resultadoLineHeightFactor,
+            unidad: esLeucogramaFecal || examen.id === 'relacion_ag' ? '' : valorImprimible(examen.unidad),
+            refTexto: esLeucogramaFecal ? '-' : formatearReferencia(valorImprimible(refTexto), examen.unidad),
             observaciones: String(examen.observaciones || '').trim(),
             esSecrecionVaginal: examen.area === 'Secreción Vaginal'
         };
     }
 
     function clasificarFilas(examenes, categoriaRef) {
-        return examenes.map(function(examen) {
-            return clasificarFila(examen, categoriaRef);
+        var filas = [];
+        examenes.forEach(function(examen) {
+            var esLeucogramaFecal = examen.id === 'leucograma_fecal' ||
+                examen.tipoFormulario === 'leucograma_fecal';
+            if (esLeucogramaFecal) {
+                var datosLeucograma = {};
+                try {
+                    datosLeucograma = typeof examen.resultado === 'string'
+                        ? JSON.parse(examen.resultado || '{}')
+                        : (examen.resultado || {});
+                } catch (error) {}
+                var observaciones = String(examen.observaciones || '').trim();
+                var poli = datosLeucograma.polimorfonucleares;
+                var mono = datosLeucograma.mononucleares;
+                filas.push({
+                    id: examen.id,
+                    nombre: 'Polimorfonucleares:',
+                    texto: poli == null ? '-' : String(poli) + '%',
+                    clase: '',
+                    indicador: '',
+                    indicadorExtremo: '',
+                    resultadoLineHeightFactor: 1.35,
+                    unidad: '',
+                    refTexto: '-',
+                    observaciones: '',
+                    esLeucogramaFecal: true
+                });
+                filas.push({
+                    id: examen.id,
+                    nombre: 'Mononucleares:',
+                    texto: mono == null ? '-' : String(mono) + '%',
+                    clase: '',
+                    indicador: '',
+                    indicadorExtremo: '',
+                    resultadoLineHeightFactor: 1.35,
+                    unidad: '',
+                    refTexto: '-',
+                    observaciones: observaciones,
+                    esLeucogramaFecal: true
+                });
+                return;
+            }
+            filas.push(clasificarFila(examen, categoriaRef));
         });
+        return filas;
     }
 
     function dibujarIndicadorDireccion(doc, indicador, x, y) {
@@ -750,7 +820,14 @@
                 if (sep.otros.length) subareas.push({ rows: clasificarFilas(sep.otros, categoriaRef) });
                 filasVSG = sep.vsg;
             } else {
-                subareas.push({ rows: clasificarFilas(porArea[area], categoriaRef) });
+                var examenLeucograma = porArea[area].find(function(examen) {
+                    return examen.id === 'leucograma_fecal' ||
+                        examen.tipoFormulario === 'leucograma_fecal';
+                });
+                subareas.push({
+                    titulo: examenLeucograma ? 'Leucograma Fecal' : '',
+                    rows: clasificarFilas(porArea[area], categoriaRef)
+                });
             }
 
             if (subareas.length) secciones.push({ nombre: area, subareas: subareas });
@@ -1838,21 +1915,22 @@
             );
         }
 
-        function escribirTextoConExponentes(texto, x, y) {
+        function escribirTextoConExponentes(texto, x, y, lineHeightFactor) {
             var lineas = Array.isArray(texto) ? texto : [texto];
+            lineHeightFactor = lineHeightFactor || 0.9;
             var patronExponente = /x10([³⁶])/g;
             var contieneExponentes = lineas.some(function(linea) {
                 return patronExponente.test(linea);
             });
             patronExponente.lastIndex = 0;
             if (!contieneExponentes) {
-                doc.text(texto, x, y, { lineHeightFactor: 0.9 });
+                doc.text(texto, x, y, { lineHeightFactor: lineHeightFactor });
                 return;
             }
 
             var tamanoBase = 7.5;
             var tamanoExponente = tamanoBase * 0.7;
-            var altoLinea = tamanoBase * 25.4 / 72 * 0.9;
+            var altoLinea = tamanoBase * 25.4 / 72 * lineHeightFactor;
             lineas.forEach(function(linea, indiceLinea) {
                 var posicion = 0;
                 var posicionX = x;
@@ -1901,12 +1979,17 @@
             var nombre = textoCelda(resultado.nombre || 'Examen', columnas.prueba);
             var valor = textoCelda(resultado.resultado, columnaResultado, resultado.resultadoLiteral);
             var referencia = textoCelda(resultado.referencia, columnas.referencia);
+            var altoLineaResultado = altoLinea * (resultado.resultadoLineHeightFactor || 0.9) / 0.9;
             return {
                 nombre: nombre,
                 valor: valor,
                 referencia: referencia,
                 columnaResultado: columnaResultado,
-                alto: Math.max(nombre.length, valor.length, referencia.length) * altoLinea + 1.5
+                alto: Math.max(
+                    nombre.length * altoLinea,
+                    valor.length * altoLineaResultado,
+                    referencia.length * altoLinea
+                ) + 1.5
             };
         }
 
@@ -1939,7 +2022,12 @@ function escribirFila(resultado) {
             doc.setTextColor(25, 25, 25);
         }
         escribirTextoConExponentes(fila.nombre, columnas.prueba.x, y);
-        escribirTextoConExponentes(fila.valor, fila.columnaResultado.x, y);
+        escribirTextoConExponentes(
+            fila.valor,
+            fila.columnaResultado.x,
+            y,
+            resultado.resultadoLineHeightFactor
+        );
         escribirTextoConExponentes(fila.referencia, columnas.referencia.x, y);
         y += alto;
     }
@@ -2685,13 +2773,16 @@ function escribirFila(resultado) {
                             ? row.texto + ' ' + row.unidad
                             : row.texto;
                         var observaciones = String(row.observaciones || '').trim();
-                        if (observaciones) resultado += '\nObservaciones: ' + observaciones;
+                        if (observaciones && !row.esLeucogramaFecal) {
+                            resultado += '\nObservaciones: ' + observaciones;
+                        }
                         return {
                             nombre: tipoToxoplasmosis ? 'Toxoplasmosis' : row.nombre,
                             resultado: tipoToxoplasmosis
                                 ? 'Ig' + tipoToxoplasmosis[1].slice(-1).toUpperCase() + ' ' + resultado
                                 : resultado,
-                            resultadoLiteral: !!observaciones,
+                            resultadoLiteral: !!observaciones && !row.esLeucogramaFecal,
+                            resultadoLineHeightFactor: row.resultadoLineHeightFactor,
                             referencia: formatearReferencia(row.refTexto, row.unidad),
                             indicador: row.indicador
                         };
@@ -2708,6 +2799,16 @@ function escribirFila(resultado) {
                         startY: yDespuesEncabezado,
                         referenciasAnchas: seccion.nombre === 'Perfiles' || esToxoplasmosis || esHematologiaCompleta
                     });
+                    var filaLeucograma = sub.rows.find(function(row) {
+                        return row.esLeucogramaFecal &&
+                            String(row.observaciones || '').trim();
+                    });
+                    if (filaLeucograma && String(filaLeucograma.observaciones || '').trim()) {
+                        escribirObservacionesBioanalista(
+                            filaLeucograma.observaciones,
+                            'OBSERVACIONES'
+                        );
+                    }
                     var contieneToxoplasmosis = sub.rows.some(function(row) {
                         return /^Toxoplasmosis\s*\(?\s*Ig[GM]\s*\)?$/i.test(String(row.nombre || ''));
                     });
