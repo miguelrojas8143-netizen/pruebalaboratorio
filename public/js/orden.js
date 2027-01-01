@@ -555,6 +555,45 @@
         return grupos;
     }
 
+    function perfilLipidico() {
+        return window.App && window.App.perfiles
+            ? window.App.perfiles.perfil_lipidico
+            : null;
+    }
+
+    function normalizarNombreGrupo(nombre) {
+        return String(nombre || '').toLocaleLowerCase()
+            .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function esGrupoPerfilLipidicoCompleto(grupo) {
+        var perfil = perfilLipidico();
+        var componentes = perfil && Array.isArray(perfil.examenes) ? perfil.examenes : [];
+        if (componentes.length === 0) return false;
+
+        var idsPresentes = new Set(grupo.examenes.map(function(examen) { return examen.id; }));
+        var completo = componentes.every(function(componente) {
+            return idsPresentes.has(componente.id);
+        });
+        if (!completo) return false;
+
+        var nombreGrupo = normalizarNombreGrupo(grupo.nombre);
+        var tienePerfilRegistrado = window.pacienteActivo &&
+            Array.isArray(window.pacienteActivo.perfiles) &&
+            window.pacienteActivo.perfiles.indexOf('perfil_lipidico') !== -1;
+        return tienePerfilRegistrado || nombreGrupo === 'perfil lipidico';
+    }
+
+    function obtenerExamenesPerfilLipidico() {
+        var perfil = perfilLipidico();
+        var componentes = perfil && Array.isArray(perfil.examenes) ? perfil.examenes : [];
+        return componentes.map(function(componente) {
+            return (window.examenesOrden || []).find(function(examen) {
+                return examen.id === componente.id;
+            });
+        }).filter(Boolean);
+    }
+
     var gruposExamenesExpandidos = new Set();
     function renderizarTablaExamenes() {
         var tbody = document.getElementById('tablaExamenes');
@@ -595,6 +634,20 @@
         });
         var elementosRenderizado = [];
         agruparExamenesOrden(examenesVisibles).forEach(function(grupo, idGrupo) {
+            if (esGrupoPerfilLipidicoCompleto(grupo)) {
+                var perfil = perfilLipidico();
+                elementosRenderizado.push({
+                    examen: {
+                        id: 'perfil_lipidico',
+                        nombre: perfil.nombre || 'Perfil Lipídico',
+                        perfilLipidicoUnificado: true,
+                        examenesPerfil: grupo.examenes
+                    },
+                    grupo: grupo,
+                    idGrupo: idGrupo
+                });
+                return;
+            }
             grupo.examenes.forEach(function(examen) {
                 elementosRenderizado.push({
                     examen: examen,
@@ -645,7 +698,40 @@
                 examen.tipoFormulario = 'antigenos_febriles';
                 examen.tipo = 'antigenos_febriles';
             }
-            var tieneResultados = tieneResultadosFormulario(examen);
+            var tieneResultados = examen.perfilLipidicoUnificado
+                ? examen.examenesPerfil.some(tieneResultadosFormulario)
+                : tieneResultadosFormulario(examen);
+            if (examen.perfilLipidicoUnificado) {
+                var celdaNombreLipidico = document.createElement('td');
+                celdaNombreLipidico.className = 'fw-semibold';
+                celdaNombreLipidico.textContent = examen.nombre;
+                fila.appendChild(celdaNombreLipidico);
+
+                var celdaAccionLipidico = document.createElement('td');
+                celdaAccionLipidico.colSpan = 3;
+                var botonLipidico = document.createElement('button');
+                botonLipidico.type = 'button';
+                botonLipidico.className = 'btn examen-action-btn btn-sm' + (tieneResultados ? ' has-results' : '');
+                botonLipidico.innerHTML = '<i class="bi bi-pencil-square me-1"></i>' +
+                    (tieneResultados ? 'Editar resultados' : 'Cargar resultados');
+                botonLipidico.addEventListener('click', window.abrirFormularioPerfilLipidico);
+                celdaAccionLipidico.appendChild(botonLipidico);
+                fila.appendChild(celdaAccionLipidico);
+
+                var celdaEliminarLipidico = document.createElement('td');
+                celdaEliminarLipidico.className = 'text-center';
+                var botonEliminarLipidico = document.createElement('button');
+                botonEliminarLipidico.type = 'button';
+                botonEliminarLipidico.className = 'btn btn-sm btn-outline-danger';
+                botonEliminarLipidico.title = 'Eliminar Perfil Lipídico';
+                botonEliminarLipidico.setAttribute('aria-label', 'Eliminar Perfil Lipídico');
+                botonEliminarLipidico.innerHTML = '<i class="bi bi-trash"></i>';
+                botonEliminarLipidico.addEventListener('click', window.eliminarPerfilLipidico);
+                celdaEliminarLipidico.appendChild(botonEliminarLipidico);
+                fila.appendChild(celdaEliminarLipidico);
+                tbody.appendChild(fila);
+                return;
+            }
             if (esFormularioTipoSanguineo(examen) && tieneTipoSanguineoCompleto) {
                 var examenRh = window.examenesOrden.find(function(item) { return item.id === 'factor_rh'; });
                 tieneResultados = !!(examen.resultado && examenRh && examenRh.resultado);
@@ -1264,6 +1350,26 @@
             return;
         }
         await persistirEliminacionExamenes(examenesTipoSanguineo);
+    };
+
+    window.eliminarPerfilLipidico = async function() {
+        var confirmado = await window.Notifications.confirm({
+            title: 'Confirmar eliminación',
+            message: '¿Está seguro de eliminar el Perfil Lipídico y todos sus resultados?',
+            type: 'warning',
+            confirmText: 'Sí',
+            cancelText: 'Cancelar'
+        });
+        if (!confirmado) return;
+
+        var examenesPerfil = obtenerExamenesPerfilLipidico().map(function(examen) {
+            return { id: examen.id, nombre: examen.nombre };
+        });
+        if (examenesPerfil.length === 0) {
+            window.Notifications.error('No se encontró el Perfil Lipídico que desea eliminar.');
+            return;
+        }
+        await persistirEliminacionExamenes(examenesPerfil);
     };
 
     window.limpiarOrden = async function() {

@@ -61,6 +61,192 @@
         contenedor.appendChild(textarea);
         body.appendChild(contenedor);
     }
+//   function obtenerResultadoPerfilLipidico(examen, itemId) {
+    function obtenerResultadoPerfilLipidico(examen, itemId) {
+        var resultado = examen.resultado;
+        if (resultado && typeof resultado === 'object' && !Array.isArray(resultado)) {
+            return resultado[itemId] == null ? '' : String(resultado[itemId]);
+        }
+        if (typeof resultado === 'string' && resultado.trim().charAt(0) === '{') {
+            try {
+                var valores = JSON.parse(resultado);
+                if (valores && typeof valores === 'object' && !Array.isArray(valores)) {
+                    return valores[itemId] == null ? '' : String(valores[itemId]);
+                }
+            } catch (error) {}
+        }
+        return resultado == null ? '' : String(resultado);
+    }
+
+    function referenciaPerfilLipidico(item, examen) {
+        if (examen.referencia !== undefined && examen.referencia !== null && examen.referencia !== '') {
+            return String(examen.referencia);
+        }
+        if (item.refTexto) return item.refTexto;
+        var minimo = examen.refMin !== undefined ? examen.refMin : item.refMin;
+        var maximo = examen.refMax !== undefined ? examen.refMax : item.refMax;
+        if (minimo !== undefined || maximo !== undefined) {
+            return (minimo !== undefined && minimo !== null ? minimo : '—') + ' - ' +
+                (maximo !== undefined && maximo !== null ? maximo : '—');
+        }
+        return '';
+    }
+
+    function sincronizarValoresPerfilLipidico(body, items) {
+        items.forEach(function(item) {
+            var examen = (window.examenesOrden || []).find(function(e) { return e.id === item.id; });
+            var input = body.querySelector('.tabla-item-input[data-item-id="' + item.id + '"]');
+            if (!examen || !input) return;
+            var esCalculado = window.CalculosLipidico &&
+                window.CalculosLipidico.esCampoCalculado(item.id);
+            if (esCalculado && window.CalculosLipidico.obtenerOrigen(item.id) === 'manual') return;
+            input.value = obtenerResultadoPerfilLipidico(examen, item.id);
+        });
+    }
+
+    function construirFormularioPerfilLipidico(body, perfil, examenes) {
+        body.textContent = '';
+        var fila = document.createElement('div');
+        fila.className = 'row g-3 items-detallados-tabla items-detallados-lipidico';
+
+        perfil.examenes.forEach(function(item) {
+            var examen = examenes.find(function(e) { return e.id === item.id; });
+            if (!examen) return;
+
+            var columna = document.createElement('div');
+            columna.className = 'col-12 col-md-6';
+
+            var etiqueta = document.createElement('label');
+            etiqueta.className = 'form-label small fw-semibold mb-1';
+            etiqueta.htmlFor = 'modalLipidico_' + item.id;
+            etiqueta.textContent = item.nombre || examen.nombre || item.id;
+            columna.appendChild(etiqueta);
+
+            var entrada = document.createElement('input');
+            entrada.type = 'number';
+            entrada.step = '0.01';
+            entrada.className = 'form-control form-control-sm tabla-item-input item-input-numerico';
+            entrada.id = etiqueta.htmlFor;
+            entrada.placeholder = '-';
+            entrada.value = obtenerResultadoPerfilLipidico(examen, item.id);
+            entrada.setAttribute('data-item-id', item.id);
+            entrada.setAttribute('data-examen-id', 'perfil_lipidico');
+            columna.appendChild(entrada);
+
+            var unidad = document.createElement('span');
+            unidad.className = 'item-unidad';
+            unidad.textContent = item.unidad || examen.unidad || '-';
+            columna.appendChild(unidad);
+
+            var referencia = document.createElement('input');
+            referencia.type = 'text';
+            referencia.className = 'form-control form-control-sm referencia-item-input mt-1';
+            referencia.tabIndex = -1;
+            referencia.placeholder = 'Referencia';
+            referencia.value = referenciaPerfilLipidico(item, examen);
+            referencia.setAttribute('data-item-id', item.id);
+            referencia.setAttribute('aria-label', 'Valor de referencia de ' + etiqueta.textContent);
+            columna.appendChild(referencia);
+
+            if (window.CalculosLipidico && window.CalculosLipidico.esCampoCalculado(item.id)) {
+                var controles = document.createElement('div');
+                controles.className = 'mt-1 d-flex align-items-center gap-2';
+                var origen = document.createElement('span');
+                origen.className = 'badge ' +
+                    (window.CalculosLipidico.obtenerOrigen(item.id) === 'manual' ? 'bg-warning' : 'bg-info') +
+                    ' small';
+                origen.textContent = window.CalculosLipidico.obtenerOrigen(item.id) === 'manual'
+                    ? 'Manual'
+                    : 'Automático';
+                controles.appendChild(origen);
+
+                var restaurar = document.createElement('button');
+                restaurar.type = 'button';
+                restaurar.className = 'btn btn-primary btn-sm';
+                restaurar.title = 'Restablecer cálculo automático';
+                restaurar.setAttribute('aria-label', 'Restablecer cálculo automático');
+                var iconoRestaurar = document.createElement('i');
+                iconoRestaurar.className = 'bi bi-arrow-counterclockwise';
+                iconoRestaurar.setAttribute('aria-hidden', 'true');
+                restaurar.appendChild(iconoRestaurar);
+                restaurar.addEventListener('click', function() {
+                    window.CalculosLipidico.restaurarValorAutomatico(item.id);
+                    if (window.ejecutarCalculosAutomaticos) window.ejecutarCalculosAutomaticos();
+                    sincronizarValoresPerfilLipidico(body, perfil.examenes);
+                    origen.textContent = 'Automático';
+                    origen.className = 'badge bg-info small';
+                });
+                controles.appendChild(restaurar);
+                columna.appendChild(controles);
+
+                entrada.addEventListener('input', function() {
+                    window.CalculosLipidico.marcarValorManual(item.id);
+                    origen.textContent = 'Manual';
+                    origen.className = 'badge bg-warning small';
+                });
+            }
+
+            entrada.addEventListener('input', function() {
+                examen.resultado = entrada.value.trim();
+                if (window.ejecutarCalculosAutomaticos) window.ejecutarCalculosAutomaticos();
+                sincronizarValoresPerfilLipidico(body, perfil.examenes);
+                var advertencias = window.CalculosLipidico
+                    ? window.CalculosLipidico.obtenerAdvertencias()
+                    : [];
+                if (advertencias.length > 0 && window.Notifications) {
+                    window.Notifications.warning(advertencias[0]);
+                }
+            });
+            referencia.addEventListener('input', function() {
+                examen.referencia = referencia.value.trim();
+            });
+
+            fila.appendChild(columna);
+        });
+
+        body.appendChild(fila);
+        sincronizarValoresPerfilLipidico(body, perfil.examenes);
+    }
+
+    window.abrirFormularioPerfilLipidico = function() {
+        var perfil = window.App && window.App.perfiles
+            ? window.App.perfiles.perfil_lipidico
+            : null;
+        var modalEl = document.getElementById('modalItemsExamen');
+        var body = document.getElementById('modalItemsExamenBody');
+        if (!perfil || !Array.isArray(perfil.examenes) || !modalEl || !body) {
+            if (window.Notifications && window.Notifications.error) {
+                window.Notifications.error('No está disponible la configuración del Perfil Lipídico.');
+            }
+            return;
+        }
+
+        var examenes = (window.examenesOrden || []).filter(function(examen) {
+            return perfil.examenes.some(function(item) { return item.id === examen.id; });
+        });
+        if (examenes.length !== perfil.examenes.length) {
+            if (window.Notifications && window.Notifications.error) {
+                window.Notifications.error('No se encontraron todos los componentes del Perfil Lipídico en esta orden.');
+            }
+            return;
+        }
+
+        modalEl.classList.remove(
+            'modal-editor-individual',
+            'modal-editor-dengue',
+            'modal-editor-toxoplasmosis',
+            'modal-editor-cualitativo',
+            'modal-editor-lipidico'
+        );
+        modalEl.classList.add('modal-editor-lipidico');
+        document.getElementById('modalItemsExamenTitulo').textContent = perfil.nombre || 'Perfil Lipídico';
+        modalEl.setAttribute('data-examen-id', 'perfil_lipidico');
+        modalEl.setAttribute('data-editor-mode', 'perfil-lipidico');
+        construirFormularioPerfilLipidico(body, perfil, examenes);
+        if (window.ejecutarCalculosAutomaticos) window.ejecutarCalculosAutomaticos();
+        sincronizarValoresPerfilLipidico(body, perfil.examenes);
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    };
 
     /**
      * Abre el modal de ítems detallados dibujando el formulario con los datos
@@ -341,8 +527,13 @@
             origenBadge.textContent = 'Origen: ' + (window.CalculosLipidico.obtenerOrigen(examen.id) === 'manual' ? 'Manual' : 'Automático');
             var btnRestablecer = document.createElement('button');
             btnRestablecer.type = 'button';
-            btnRestablecer.className = 'btn btn-outline-secondary btn-sm ms-2';
-            btnRestablecer.textContent = 'Restablecer automático';
+            btnRestablecer.className = 'btn btn-primary btn-sm ms-2';
+            btnRestablecer.title = 'Restablecer cálculo automático';
+            btnRestablecer.setAttribute('aria-label', 'Restablecer cálculo automático');
+            var iconoRestablecer = document.createElement('i');
+            iconoRestablecer.className = 'bi bi-arrow-counterclockwise';
+            iconoRestablecer.setAttribute('aria-hidden', 'true');
+            btnRestablecer.appendChild(iconoRestablecer);
             btnRestablecer.onclick = function() {
                 window.CalculosLipidico.restaurarValorAutomatico(examen.id);
                 if (window.ejecutarCalculosAutomaticos) window.ejecutarCalculosAutomaticos();
@@ -588,6 +779,30 @@
         var modalEl = document.getElementById('modalItemsExamen');
         var examenId = modalEl.getAttribute('data-examen-id');
         if (!examenId) return;
+
+        if (modalEl.getAttribute('data-editor-mode') === 'perfil-lipidico') {
+            var perfil = window.App.perfiles.perfil_lipidico;
+            var bodyLipidico = document.getElementById('modalItemsExamenBody');
+            perfil.examenes.forEach(function(item) {
+                var examenLipidico = (window.examenesOrden || []).find(function(e) {
+                    return e.id === item.id;
+                });
+                var inputLipidico = bodyLipidico.querySelector(
+                    '.tabla-item-input[data-item-id="' + item.id + '"]'
+                );
+                var referenciaLipidica = bodyLipidico.querySelector(
+                    '.referencia-item-input[data-item-id="' + item.id + '"]'
+                );
+                if (!examenLipidico) return;
+                if (inputLipidico) examenLipidico.resultado = inputLipidico.value.trim();
+                if (referenciaLipidica) examenLipidico.referencia = referenciaLipidica.value.trim();
+            });
+            if (window.ejecutarCalculosAutomaticos) window.ejecutarCalculosAutomaticos();
+            window.renderizarTablaExamenes();
+            var modalLipidico = bootstrap.Modal.getInstance(modalEl);
+            if (modalLipidico) modalLipidico.hide();
+            return;
+        }
 
         var examen = (window.examenesOrden || []).find(function(e) { return e.id === examenId; });
         if (!examen) return;
